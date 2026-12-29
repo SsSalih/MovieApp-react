@@ -1,10 +1,26 @@
 'use strict';
 // Emülatörde: sunucu kapalı uyarısı, sitenin açılması, ilk APK'dan ve yeni APK'dan güncelleme.
 // Kullanım: node android/deneme.cjs ilk.apk yeni.apk sonraki.apk
-const { execFileSync } = require('child_process');
+const { execFileSync, fork } = require('child_process');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
+
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.html': 'text/html', '.json': 'application/json', '.apk': 'application/vnd.android.package-archive' };
+if (process.argv[2] === 'sunucu') { // ayrı işlemde çalışır, adb beklerken tıkanmaz
+  http.createServer((req, res) => {
+    const url = path.posix.normalize(new URL(req.url, 'http://x').pathname);
+    let file = path.join(url.startsWith('/app/') ? 'yayin' : 'dist', url);
+    if (url.endsWith('.apk')) fs.appendFileSync('yayin/indirmeler.txt', (req.headers['user-agent'] || '-') + '\n');
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      if (/^\/(app|api)\//.test(url)) return res.writeHead(404).end();
+      file = 'dist/index.html';
+    }
+    res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+    res.end(fs.readFileSync(file));
+  }).listen(4200, '0.0.0.0', () => process.send('hazır'));
+  return;
+}
 
 const PKG = 'com.sssalih.movieapp';
 const [first, current, next] = process.argv.slice(2);
@@ -42,26 +58,16 @@ async function tap(what, pattern) {
   sh('input tap ' + at.join(' '));
 }
 
-const files = {}; // sunucudaki /app klasörü
-const downloads = [];
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.html': 'text/html' };
-const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x').pathname;
-  if (url.startsWith('/app/') || url.startsWith('/api/')) {
-    const body = files[url];
-    if (url.endsWith('.apk')) downloads.push(req.headers['user-agent']);
-    res.writeHead(body ? 200 : 404, { 'Content-Type': url.endsWith('.apk') ? 'application/vnd.android.package-archive' : 'application/json' });
-    return res.end(body);
-  }
-  let file = path.join('dist', path.normalize(url));
-  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = 'dist/index.html';
-  res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
-  res.end(fs.readFileSync(file));
-});
 const publish = (code, apk) => {
-  files['/app/MovieApp.apk'] = fs.readFileSync(apk);
-  files['/app/latest.json'] = JSON.stringify({ code, name: `${code}.0`, notes: 'Deneme.' });
+  fs.copyFileSync(apk, 'yayin/app/MovieApp.apk');
+  fs.writeFileSync('yayin/app/latest.json', JSON.stringify({ code, name: `${code}.0`, notes: 'Deneme.' }));
 };
+const downloads = () => (fs.existsSync('yayin/indirmeler.txt') ? fs.readFileSync('yayin/indirmeler.txt', 'utf8').trim().split('\n') : []);
+async function leave() { // uygulama tamamen arka plana geçene kadar bekler
+  sh('input keyevent KEYCODE_HOME');
+  await waitFor('arka plana geçti', 40, () => new RegExp('ActivityRecord\\{[^\\n]*' + PKG + '[\\s\\S]*?state=(\\w+)').exec(sh('dumpsys activity activities'))?.[1] === 'STOPPED');
+  await sleep(500);
+}
 
 async function main() {
   sh('settings put global hide_error_dialogs 1');
@@ -70,16 +76,17 @@ async function main() {
   await waitFor('sunucu kapalı uyarısı', 60, () => find(/Sunucuya ulaşılamadı/));
   shot('1-kapali');
 
-  await new Promise((r) => server.listen(4200, '0.0.0.0', r));
-  sh('input keyevent KEYCODE_HOME');
-  await sleep(1500);
+  fs.mkdirSync('yayin/app', { recursive: true });
+  const server = fork(__filename, ['sunucu']);
+  process.on('exit', () => server.kill());
+  await new Promise((r) => server.once('message', r));
+  await leave();
   open();
   await waitFor('site açıldı', 60, () => find(/Hesap oluştur/));
 
   // İlk APK: düğme APK'yı tarayıcıda açar
   publish(50, current);
-  sh('input keyevent KEYCODE_HOME');
-  await sleep(1500);
+  await leave();
   adb('logcat', '-c');
   open();
   await waitFor('ilk APK güncellemeyi gösteriyor', 60, () => find(/Yeni sürüm hazır: 50\.0/));
@@ -88,7 +95,7 @@ async function main() {
   await waitFor('tarayıcı açıldı', 30, () => /START u0 .*act=android\.intent\.action\.VIEW dat=http/.test(adb('logcat', '-d')));
   await sleep(8000);
   shot('3-tarayici');
-  console.log('tarayıcının indirme isteği:', downloads.length);
+  console.log('tarayıcının indirme isteği:', downloads());
 
   // Yeni APK, ilkinin üstüne kurulur
   adb('install', '-r', current);
@@ -100,8 +107,7 @@ async function main() {
 
   // Yeni APK kendini günceller; ilk seferde izin ister
   publish(99, next);
-  sh('input keyevent KEYCODE_HOME');
-  await sleep(1500);
+  await leave();
   open();
   await tap('yeni APK Güncelle düğmesi', /^Güncelle$/);
   await waitFor('izin ekranı', 30, () => /ManageExternalSources|ManageAppExternalSources/.test(sh('dumpsys activity activities | grep -i resumed')));
