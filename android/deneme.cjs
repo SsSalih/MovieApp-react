@@ -71,6 +71,9 @@ async function leave() { // uygulama tamamen arka plana geçene kadar bekler
 
 async function main() {
   sh('settings put global hide_error_dialogs 1');
+  // Chrome'un ilk açılış ekranları atlanır
+  sh(`'echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line'`);
+  sh('am set-debug-app --persistent com.android.chrome');
   adb('install', '-r', first);
   open();
   await waitFor('sunucu kapalı uyarısı', 60, () => find(/Sunucuya ulaşılamadı/));
@@ -93,9 +96,9 @@ async function main() {
   shot('2-ilk-apk');
   await tap('ilk APK Güncelle düğmesi', /^Güncelle$/);
   await waitFor('tarayıcı açıldı', 30, () => /START u0 .*act=android\.intent\.action\.VIEW dat=http/.test(adb('logcat', '-d')));
-  await sleep(8000);
+  await waitFor('tarayıcı APK istedi', 40, () => downloads().some((ua) => ua.includes('Chrome') && !ua.includes('; wv')));
+  await sleep(3000);
   shot('3-tarayici');
-  console.log('tarayıcının indirme isteği:', downloads());
 
   // Yeni APK, ilkinin üstüne kurulur
   adb('install', '-r', current);
@@ -110,9 +113,9 @@ async function main() {
   await leave();
   open();
   await tap('yeni APK Güncelle düğmesi', /^Güncelle$/);
-  await waitFor('izin ekranı', 30, () => /ManageExternalSources|ManageAppExternalSources/.test(sh('dumpsys activity activities | grep -i resumed')));
+  await tap('izin ekranı', /^Allow from this source$/);
+  await sleep(1500);
   shot('4-izin');
-  sh(`appops set ${PKG} REQUEST_INSTALL_PACKAGES allow`);
   sh('input keyevent KEYCODE_BACK');
   let asked = false;
   await waitFor('yeni sürüm kuruldu', 90, () => {
