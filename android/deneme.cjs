@@ -72,7 +72,7 @@ async function leave() { // uygulama tamamen arka plana geçene kadar bekler
 async function main() {
   sh('settings put global hide_error_dialogs 1');
   // Chrome'un ilk açılış ekranları atlanır
-  sh(`'echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line'`);
+  sh(`echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line`);
   sh('am set-debug-app --persistent com.android.chrome');
   adb('install', '-r', first);
   open();
