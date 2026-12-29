@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router";
 import { useLibrary } from "../context/LibraryContext";
+import { UpdateBanner } from "./AppUpdate";
 import { Empty, Loading } from "./Ui";
 
 const LINKS = [
@@ -60,6 +61,7 @@ export default function Layout() {
           ) : null}
         </div>
       </header>
+      <UpdateBanner />
       <main><Outlet /></main>
       <footer className="wrap foot">Film ve dizi bilgileri TMDB'den gelir.</footer>
       <div className="notice-area" role="status">{notice && <div className="notice">{notice}</div>}</div>

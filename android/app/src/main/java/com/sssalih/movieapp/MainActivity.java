@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true); // oturum burada tutulur
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        settings.setUserAgentString(settings.getUserAgentString() + " MovieApp/" + BuildConfig.VERSION_CODE); // site sürümü buradan bilir
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
 
@@ -100,6 +101,12 @@ public class MainActivity extends Activity {
 
     private void retry() {
         web.loadUrl(failedUrl != null ? failedUrl : BuildConfig.SERVER_URL);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == AppUpdate.REQ_ALLOWED && getPackageManager().canRequestPackageInstalls()) AppUpdate.start(this);
     }
 
     @Override
@@ -153,6 +160,10 @@ public class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
+            if ("movieapp".equals(url.getScheme())) { // sitedeki "Güncelle" düğmesi
+                if (request.isForMainFrame() && request.hasGesture()) AppUpdate.start(MainActivity.this);
+                return true;
+            }
             boolean ours = SERVER.getScheme().equals(url.getScheme()) && SERVER.getAuthority().equals(url.getAuthority());
             if (ours || !request.isForMainFrame()) return false;
             if (request.hasGesture() && ("https".equals(url.getScheme()) || "http".equals(url.getScheme()))) {

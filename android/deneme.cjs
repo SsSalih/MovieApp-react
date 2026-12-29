@@ -1,0 +1,138 @@
+'use strict';
+// Emülatörde: sunucu kapalı uyarısı, sitenin açılması, ilk APK'dan ve yeni APK'dan güncelleme.
+// Kullanım: node android/deneme.cjs ilk.apk yeni.apk sonraki.apk
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+
+const PKG = 'com.sssalih.movieapp';
+const [first, current, next] = process.argv.slice(2);
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 1 << 28 });
+const sh = (command) => adb('shell', command);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const open = () => sh(`am start -W -n ${PKG}/.MainActivity`);
+const version = () => Number((sh('dumpsys package ' + PKG).match(/versionCode=(\d+)/) || [])[1]);
+fs.mkdirSync('ekranlar', { recursive: true });
+const shot = (name) => fs.writeFileSync(`ekranlar/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }));
+
+async function waitFor(what, seconds, check) {
+  const end = Date.now() + seconds * 1000;
+  while (Date.now() < end) {
+    try {
+      const result = await check();
+      if (result) { console.log('OK', what); return result; }
+    } catch { /* ekran henüz hazır değil */ }
+    await sleep(800);
+  }
+  throw new Error('Görünmedi: ' + what);
+}
+
+function find(pattern) {
+  sh('uiautomator dump /sdcard/ui.xml');
+  for (const node of sh('cat /sdcard/ui.xml').match(/<node [^>]*>/g) || []) {
+    const words = [/ text="([^"]*)"/, / content-desc="([^"]*)"/].map((r) => (node.match(r) || [])[1] || '');
+    const b = (node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/) || []).slice(1).map(Number);
+    if (words.some((w) => pattern.test(w)) && b[2] > b[0] && b[3] > b[1]) return [(b[0] + b[2]) >> 1, (b[1] + b[3]) >> 1];
+  }
+  return null;
+}
+async function tap(what, pattern) {
+  const at = await waitFor(what, 60, () => find(pattern));
+  sh('input tap ' + at.join(' '));
+}
+
+const files = {}; // sunucudaki /app klasörü
+const downloads = [];
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.html': 'text/html' };
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x').pathname;
+  if (url.startsWith('/app/') || url.startsWith('/api/')) {
+    const body = files[url];
+    if (url.endsWith('.apk')) downloads.push(req.headers['user-agent']);
+    res.writeHead(body ? 200 : 404, { 'Content-Type': url.endsWith('.apk') ? 'application/vnd.android.package-archive' : 'application/json' });
+    return res.end(body);
+  }
+  let file = path.join('dist', path.normalize(url));
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = 'dist/index.html';
+  res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+  res.end(fs.readFileSync(file));
+});
+const publish = (code, apk) => {
+  files['/app/MovieApp.apk'] = fs.readFileSync(apk);
+  files['/app/latest.json'] = JSON.stringify({ code, name: `${code}.0`, notes: 'Deneme.' });
+};
+
+async function main() {
+  sh('settings put global hide_error_dialogs 1');
+  adb('install', '-r', first);
+  open();
+  await waitFor('sunucu kapalı uyarısı', 60, () => find(/Sunucuya ulaşılamadı/));
+  shot('1-kapali');
+
+  await new Promise((r) => server.listen(4200, '0.0.0.0', r));
+  sh('input keyevent KEYCODE_HOME');
+  await sleep(1500);
+  open();
+  await waitFor('site açıldı', 60, () => find(/Hesap oluştur/));
+
+  // İlk APK: düğme APK'yı tarayıcıda açar
+  publish(50, current);
+  sh('input keyevent KEYCODE_HOME');
+  await sleep(1500);
+  adb('logcat', '-c');
+  open();
+  await waitFor('ilk APK güncellemeyi gösteriyor', 60, () => find(/Yeni sürüm hazır: 50\.0/));
+  shot('2-ilk-apk');
+  await tap('ilk APK Güncelle düğmesi', /^Güncelle$/);
+  await waitFor('tarayıcı açıldı', 30, () => /START u0 .*act=android\.intent\.action\.VIEW dat=http/.test(adb('logcat', '-d')));
+  await sleep(8000);
+  shot('3-tarayici');
+  console.log('tarayıcının indirme isteği:', downloads.length);
+
+  // Yeni APK, ilkinin üstüne kurulur
+  adb('install', '-r', current);
+  if (version() !== 50) throw new Error('üstüne kurulmadı');
+  open();
+  await waitFor('site yeni APK ile açıldı', 60, () => find(/Hesap oluştur/));
+  await sleep(3000);
+  if (find(/Yeni sürüm hazır/)) throw new Error('güncel sürümde güncelleme gösteriyor');
+
+  // Yeni APK kendini günceller; ilk seferde izin ister
+  publish(99, next);
+  sh('input keyevent KEYCODE_HOME');
+  await sleep(1500);
+  open();
+  await tap('yeni APK Güncelle düğmesi', /^Güncelle$/);
+  await waitFor('izin ekranı', 30, () => /ManageExternalSources|ManageAppExternalSources/.test(sh('dumpsys activity activities | grep -i resumed')));
+  shot('4-izin');
+  sh(`appops set ${PKG} REQUEST_INSTALL_PACKAGES allow`);
+  sh('input keyevent KEYCODE_BACK');
+  let asked = false;
+  await waitFor('yeni sürüm kuruldu', 90, () => {
+    if (version() === 99) return true;
+    const at = find(/^(update|install|güncelle|yükle)$/i);
+    if (at && !/com\.sssalih\.movieapp\/\.MainActivity/.test(sh('dumpsys activity activities | grep -i resumed'))) {
+      if (!asked) shot('5-onay');
+      asked = true;
+      sh('input tap ' + at.join(' '));
+    }
+    return false;
+  });
+  console.log('Android onay sordu mu:', asked);
+  await sleep(1000);
+  shot('6-kuruldu');
+  open();
+  await waitFor('güncellemeden sonra site açılıyor', 60, () => find(/Hesap oluştur/));
+  await sleep(3000);
+  if (find(/Yeni sürüm hazır/)) throw new Error('güncelledikten sonra hâlâ soruyor');
+  shot('7-sonra');
+  if (/FATAL EXCEPTION[\s\S]{0,300}com\.sssalih\.movieapp/.test(adb('logcat', '-d'))) throw new Error('uygulama çöktü');
+  console.log('OK hepsi');
+}
+
+main().then(() => process.exit(0), (e) => {
+  console.error(e.message);
+  try { shot('hata'); fs.writeFileSync('ekranlar/logcat.txt', adb('logcat', '-d', '-t', '3000')); } catch { /* emülatör yok */ }
+  process.exit(1);
+});

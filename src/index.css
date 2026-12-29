@@ -202,6 +202,9 @@ textarea, .auth input, .settings input { width: 100%; padding: 10px 12px; border
 .empty { display: grid; justify-items: center; gap: 12px; padding: 72px 20px; text-align: center; }
 .empty p { color: var(--muted); max-width: 46ch; }
 .errorbox { padding: 12px 16px; border: 1px solid var(--coral); border-radius: 10px; margin-block: 16px; }
+.update { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 14px; border-bottom: 1px solid var(--line); }
+.update p { margin-top: 2px; color: var(--muted); font-size: .94rem; }
+.appversion { margin-block: 0 16px; }
 .notice-area { position: fixed; inset: auto 16px 24px; z-index: 30; display: grid; place-items: center; pointer-events: none; }
 .notice { padding: 12px 18px; border-radius: 10px; background: var(--text); color: var(--bg); font-weight: 550; }
 .foot { padding-block: 32px; color: var(--muted); font-size: .88rem; }

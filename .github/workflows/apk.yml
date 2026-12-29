@@ -41,9 +41,10 @@ jobs:
 
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci && npx vite build
@@ -51,9 +52,14 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - run: gradle assembleDebug
-        working-directory: android
+      - name: Deneme APK'ları (telefona kurulan ilk sürüm, bu sürüm, bir sonraki)
         env: { SERVER_URL: 'http://10.0.2.2:4200' }
+        run: |
+          git worktree add ../ilk d208688
+          build() { (cd "$1" && VERSION_CODE=$2 gradle -q assembleDebug) && cp "$1/app/build/outputs/apk/debug/app-debug.apk" "$3"; }
+          build ../ilk/android 1 ilk.apk
+          build android 50 yeni.apk
+          build android 99 sonraki.apk
       - name: Emülatör hızlandırma
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -63,9 +69,10 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
+          target: google_apis
           profile: pixel_5
           disable-animations: true
-          script: bash android/deneme.sh
+          script: node android/deneme.cjs ilk.apk yeni.apk sonraki.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:

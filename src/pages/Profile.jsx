@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { AppVersion } from "../components/AppUpdate";
 import { Avatar } from "../components/Layout";
 import { entryToMedia, Strip } from "../components/Media";
 import { useLibrary } from "../context/LibraryContext";
@@ -92,7 +93,7 @@ export default function Profile() {
       </div>
       <Strip title="En yüksek puan verdiklerin" items={best.map(entryToMedia)} to="/library?tab=rated" />
       <Strip title="Son izlediklerin" items={recent.map(entryToMedia)} to="/library?tab=watched" />
-      <div className="wrap"><Settings /></div>
+      <div className="wrap"><Settings /><AppVersion /></div>
     </>
   );
 }
