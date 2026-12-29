@@ -133,6 +133,6 @@ async function main() {
 
 main().then(() => process.exit(0), (e) => {
   console.error(e.message);
-  try { shot('hata'); fs.writeFileSync('ekranlar/logcat.txt', adb('logcat', '-d', '-t', '3000')); } catch { /* emülatör yok */ }
+  try { shot('hata'); fs.writeFileSync('ekranlar/hata.xml', sh('cat /sdcard/ui.xml')); fs.writeFileSync('ekranlar/logcat.txt', adb('logcat', '-d', '-t', '3000')); } catch { /* emülatör yok */ }
   process.exit(1);
 });

@@ -40,7 +40,7 @@ export function UpdateBanner() {
   return (
     <section className="wrap update" aria-label="Uygulama güncellemesi">
       <div>
-        <strong>Yeni sürüm hazır: {update.name}</strong>
+        <strong>{`Yeni sürüm hazır: ${update.name}`}</strong>
         <p>{update.notes} {HOW}</p>
       </div>
       <div className="row-actions">
