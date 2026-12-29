@@ -1,0 +1,69 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Uygulama siteyi sunucudan açar. Adres depoda durmaz, derlerken SERVER_URL ile verilir.
+def serverUrl = System.getenv('SERVER_URL') ?: 'http://10.0.2.2:4200'
+def keystorePath = System.getenv('KEYSTORE_FILE')
+
+// Şifresiz bağlantıya yalnızca bu sunucu için izin verilir (trafik zaten Tailscale içinde şifreli).
+def networkRes = layout.buildDirectory.dir('generated/networkRes')
+def networkConfig = tasks.register('networkConfig') {
+    inputs.property('serverUrl', serverUrl)
+    outputs.dir(networkRes)
+    doLast {
+        def xml = networkRes.get().file('xml/network_security_config.xml').asFile
+        xml.parentFile.mkdirs()
+        xml.text = """<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">${new URI(serverUrl).host}</domain>
+    </domain-config>
+</network-security-config>
+"""
+    }
+}
+
+android {
+    namespace 'com.sssalih.movieapp'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.sssalih.movieapp'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName System.getenv('VERSION_NAME') ?: '1.0.0'
+        buildConfigField 'String', 'SERVER_URL', "\"${serverUrl}\""
+    }
+
+    buildFeatures { buildConfig true }
+
+    signingConfigs {
+        if (keystorePath) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'movieapp'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePath) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets.main.res.srcDir networkRes
+}
+
+tasks.named('preBuild') { dependsOn networkConfig }

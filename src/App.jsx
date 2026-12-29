@@ -1,45 +1,47 @@
-import React from "react";
-import { createBrowserRouter, RouterProvider } from "react-router";
-import Home from "./pages/Base/Home";
-import Movies from "./pages/MoviePage/Movies";
-import MovieDetails from "./pages/MoviePage/MovieDetails";
-import MainLayout from "./layouts/MainLayout";
-import SearchResults from "./pages/Base/SearchResults";
-import LoginPage from "./pages/Base/LoginPage";
-import Register from "./pages/Base/Register";
-import TvSeries from "./pages/TvSeriesPage/TvSeries";
-import TvSeriesDetails from "./pages/TvSeriesPage/TvSeriesDetails";
-import Footer from "./components/Base/Footer";
-import Favorites from "./pages/List/Favorites";
-import WatchList from "./pages/List/WatchList";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
+import { LibraryProvider } from "./context/LibraryContext";
+import Layout, { RequireUser } from "./components/Layout";
+import Home from "./pages/Home";
+import Browse from "./pages/Browse";
+import Details from "./pages/Details";
+import Search from "./pages/Search";
+import Recommend from "./pages/Recommend";
+import Library from "./pages/Library";
+import Profile from "./pages/Profile";
+import Auth from "./pages/Auth";
 
-const routes = createBrowserRouter([
+const router = createBrowserRouter([
   {
-    path: "/",
-    element: <MainLayout />,
+    element: <Layout />,
     children: [
-      { index: true, element: <Home /> },
-      { path: "movies", element: <Movies /> },
-      { path: "movies/:id", element: <MovieDetails /> },
-      { path: "tvseries", element: <TvSeries /> },
-      { path: "tvseries/:id", element: <TvSeriesDetails /> },
-      { path: "movies/search", element: <SearchResults /> },
-      { path: "tvseries/search", element: <SearchResults /> },
-      { path: "login", element: <LoginPage /> },
-      { path: "register", element: <Register /> },
-      { path: "favorites", element: <Favorites /> },
-      { path: "watchlist", element: <WatchList /> },
+      { path: "/", element: <Home /> },
+      { path: "movies", element: <Browse key="movie" type="movie" /> },
+      { path: "movies/search", element: <Search key="movie" type="movie" /> },
+      { path: "movies/:id", element: <Details type="movie" /> },
+      { path: "tvseries", element: <Browse key="tv" type="tv" /> },
+      { path: "tvseries/search", element: <Search key="tv" type="tv" /> },
+      { path: "tvseries/:id", element: <Details type="tv" /> },
+      { path: "login", element: <Auth key="login" mode="login" /> },
+      { path: "register", element: <Auth key="register" mode="register" /> },
+      {
+        element: <RequireUser />,
+        children: [
+          { path: "recommend", element: <Recommend /> },
+          { path: "library", element: <Library /> },
+          { path: "profile", element: <Profile /> },
+        ],
+      },
+      { path: "favorites", element: <Navigate to="/library?tab=liked" replace /> },
+      { path: "watchlist", element: <Navigate to="/library?tab=watchlist" replace /> },
+      { path: "*", element: <Navigate to="/" replace /> },
     ],
   },
 ]);
 
-function App() {
+export default function App() {
   return (
-    <>
-      <RouterProvider router={routes} />
-      <Footer />
-    </>
+    <LibraryProvider>
+      <RouterProvider router={router} />
+    </LibraryProvider>
   );
 }
-
-export default App;

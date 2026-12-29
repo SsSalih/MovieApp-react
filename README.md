@@ -1,17 +1,20 @@
-<<<<<<< HEAD
-# MovieApp-react
-Kendi geliştirdiğim API ile entegre çalışan bir frontend uygulamasıdır. API’den veri çekme, işleme ve kullanıcı arayüzünde görüntüleme işlevlerini içerir. Tüm kaynak kodları bu repoda yer almaktadır.
-=======
-# React + Vite
+# Movie App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Kişisel film ve dizi günlüğü: izlediklerini kaydet, puanla, beğen, listene ekle. Zevkine göre öneri al, önerileri türe göre süz.
 
-Currently, two official plugins are available:
+React ve Vite ile yazılmıştır. Film bilgileri TMDB'den, kullanıcı kayıtları ayrı çalışan .NET API'sinden gelir.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Geliştirme
 
-## Expanding the ESLint configuration
+```bash
+npm install
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript and enable type-aware lint rules. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
->>>>>>> master
+`/api` istekleri `http://localhost:5176` adresindeki API'ye yönlendirilir (`vite.config.js`).
+
+Öneri algoritması `src/lib/recommend.js` dosyasında, nasıl çalıştığı dosyanın başında yazar.
+
+## Android uygulaması
+
+`android/` klasöründeki uygulama siteyi sunucudan açar. APK, Actions sekmesindeki **APK** iş akışı elle çalıştırılarak derlenir. Gereken secret'lar: `SERVER_URL`, `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`.

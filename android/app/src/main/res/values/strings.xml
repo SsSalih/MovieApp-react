@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Movie App</string>
+    <string name="offline_title">Sunucuya ulaşılamadı</string>
+    <string name="offline_text">Telefonda Tailscale\'in açık ve bağlı olduğunu kontrol et.</string>
+    <string name="retry">Yeniden dene</string>
+    <string name="open_tailscale">Tailscale\'i aç</string>
+</resources>

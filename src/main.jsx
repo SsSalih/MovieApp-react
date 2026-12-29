@@ -1,9 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-
 import App from "./App";
 
-import "bootstrap/dist/css/bootstrap.min.css";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/figtree";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "./index.css";
 
