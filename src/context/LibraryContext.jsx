@@ -105,7 +105,7 @@ export function LibraryProvider({ children }) {
   }, [write, logout]);
 
   const value = useMemo(() => ({
-    user, setUser, status, notice, entries,
+    user, setUser, status, notice, setNotice, entries,
     list: Object.values(entries),
     entryOf: (type, id) => entries[keyOf(type, id)],
     login, logout, update, reload: load,

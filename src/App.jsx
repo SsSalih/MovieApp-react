@@ -9,6 +9,10 @@ import Recommend from "./pages/Recommend";
 import Library from "./pages/Library";
 import Profile from "./pages/Profile";
 import Auth from "./pages/Auth";
+import BooksLayout from "./context/BooksContext";
+import Books from "./pages/Books";
+import BookAdd from "./pages/BookAdd";
+import BookDetail from "./pages/BookDetail";
 
 const router = createBrowserRouter([
   {
@@ -29,6 +33,15 @@ const router = createBrowserRouter([
           { path: "recommend", element: <Recommend /> },
           { path: "library", element: <Library /> },
           { path: "profile", element: <Profile /> },
+          {
+            path: "books",
+            element: <BooksLayout />,
+            children: [
+              { index: true, element: <Books /> },
+              { path: "add", element: <BookAdd /> },
+              { path: ":id", element: <BookDetail /> },
+            ],
+          },
         ],
       },
       { path: "favorites", element: <Navigate to="/library?tab=liked" replace /> },

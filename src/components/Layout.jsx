@@ -8,24 +8,28 @@ const LINKS = [
   { to: "/tvseries", icon: "tv", label: "Diziler" },
   { to: "/recommend", icon: "stars", label: "Öneriler" },
   { to: "/library", icon: "collection-play", label: "Kütüphanem" },
+  { to: "/books", icon: "book", label: "Kitaplar" },
 ];
 
 function SearchBox() {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const inBooks = pathname.startsWith("/books");
+  const label = inBooks ? "Kitap ara" : "Film veya dizi ara";
   const submit = (e) => {
     e.preventDefault();
     const q = query.trim();
     if (!q) return;
+    setQuery("");
+    if (inBooks) return navigate(`/books/add?query=${encodeURIComponent(q)}`);
     const base = pathname.startsWith("/tvseries") ? "/tvseries" : "/movies";
     navigate(`${base}/search?query=${encodeURIComponent(q)}`);
-    setQuery("");
   };
   return (
     <form className="search" role="search" onSubmit={submit}>
       <i className="bi bi-search" aria-hidden="true" />
-      <input type="search" aria-label="Film veya dizi ara" placeholder="Film veya dizi ara" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <input type="search" aria-label={label} placeholder={label} value={query} onChange={(e) => setQuery(e.target.value)} />
     </form>
   );
 }
