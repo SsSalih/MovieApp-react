@@ -42,8 +42,15 @@ button:disabled { cursor: default; opacity: .45; }
 .mainnav a:hover { color: var(--text); }
 .mainnav a.active { color: var(--text); background: var(--raised); }
 .search { flex: 1; max-width: 320px; min-width: 0; margin-left: auto; position: relative; }
-.search i { position: absolute; left: 13px; top: 9px; color: var(--muted); }
+.search > i { position: absolute; left: 13px; top: 9px; color: var(--muted); }
 .search input { width: 100%; height: 40px; padding: 0 12px 0 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.suggestions { position: absolute; top: calc(100% + 8px); right: 0; width: max(100%, 340px); max-height: min(70vh, 560px); overflow-y: auto; list-style: none; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / .45); }
+.suggestions li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; align-items: center; padding: 6px; border-radius: 8px; cursor: pointer; }
+.suggestions li[aria-selected=true] { background: var(--raised); }
+.suggestions img, .nothumb { width: 38px; height: 56px; object-fit: cover; border-radius: 5px; background: var(--raised); }
+.suggestions strong, .suggestions small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggestions strong { font-weight: 600; }
+.suggestions small { color: var(--muted); }
 .avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--mint); color: #08281b; font: 700 1rem var(--display); }
 .avatar-lg { width: 76px; height: 76px; font-size: 2rem; }
 
@@ -58,6 +65,7 @@ button:disabled { cursor: default; opacity: .45; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .section-head a { color: var(--gold); font-size: .94rem; white-space: nowrap; }
 .section-head a:hover, .auth a:hover { text-decoration: underline; }
+.row-wait { height: 380px; }
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .page-head p { margin-top: 6px; }
 
@@ -284,6 +292,7 @@ textarea, .auth input, .settings input { width: 100%; padding: 10px 12px; border
   .notice-area { bottom: 84px; }
 }
 @media (max-width: 620px) {
+  .suggestions { position: fixed; inset: 60px 16px auto; width: auto; max-height: 50vh; }
   .person { grid-template-columns: 104px minmax(0, 1fr); gap: 18px; }
   .person .bio, .person .link { margin-left: -122px; }
   .api-form-grid { grid-template-columns: 1fr; }

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router";
+import { useEffect } from "react";
+import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { useLibrary } from "../context/LibraryContext";
 import { UpdateBanner } from "./AppUpdate";
+import SearchBox from "./SearchBox";
 import { Empty, Loading } from "./Ui";
 
 const LINKS = [
@@ -12,29 +13,6 @@ const LINKS = [
   { to: "/books", icon: "book", label: "Kitaplar" },
   { to: "/settings", icon: "gear", label: "Ayarlar" },
 ];
-
-function SearchBox() {
-  const [query, setQuery] = useState("");
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const inBooks = pathname.startsWith("/books");
-  const label = inBooks ? "Kitap ara" : "Film veya dizi ara";
-  const submit = (e) => {
-    e.preventDefault();
-    const q = query.trim();
-    if (!q) return;
-    setQuery("");
-    if (inBooks) return navigate(`/books/add?query=${encodeURIComponent(q)}`);
-    const base = pathname.startsWith("/tvseries") ? "/tvseries" : "/movies";
-    navigate(`${base}/search?query=${encodeURIComponent(q)}`);
-  };
-  return (
-    <form className="search" role="search" onSubmit={submit}>
-      <i className="bi bi-search" aria-hidden="true" />
-      <input type="search" aria-label={label} placeholder={label} value={query} onChange={(e) => setQuery(e.target.value)} />
-    </form>
-  );
-}
 
 export function Avatar({ user, large }) {
   return <span className={`avatar ${large ? "avatar-lg" : ""}`} aria-hidden="true">{(user.name || user.userName).slice(0, 1).toLocaleUpperCase("tr")}</span>;
