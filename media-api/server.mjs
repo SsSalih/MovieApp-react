@@ -99,6 +99,7 @@ function parseMediaRoute(segments, searchParams) {
 }
 
 function buildEmbedUrl(req, target, provider, apiKeyParam) {
+  const proto = String(req.headers["x-forwarded-proto"] || "http").split(",")[0].trim();
   const host = req.headers.host || "localhost:5180";
   const pathPart = target.mediaType === "tv"
     ? `/embed/tv/${target.tmdbId}/${target.season}/${target.episode}`
@@ -107,7 +108,7 @@ function buildEmbedUrl(req, target, provider, apiKeyParam) {
   if (provider) qs.set("provider", provider);
   if (apiKeyParam) qs.set("apiKey", apiKeyParam);
   const query = qs.toString();
-  return `http://${host}${pathPart}${query ? `?${query}` : ""}`;
+  return `${proto}://${host}${pathPart}${query ? `?${query}` : ""}`;
 }
 
 function formatStreams(req, records, target, { direct = false, apiKeyParam = "" } = {}) {
@@ -326,8 +327,9 @@ export function createServer({
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isDirectRun) {
   const port = Number(process.env.PORT || 5180);
+  const host = process.env.HOST || "127.0.0.1";
   const { server } = createServer();
-  server.listen(port, "127.0.0.1", () => {
-    console.log(`media-api listening on http://127.0.0.1:${port}`);
+  server.listen(port, host, () => {
+    console.log(`media-api listening on http://${host}:${port}`);
   });
 }

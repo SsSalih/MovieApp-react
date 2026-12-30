@@ -26,14 +26,18 @@ const CUSTOM_APIS_KEY = "customApis";
 const MODE_SET = new Set(API_MODES.map((m) => m.value));
 const listeners = new Set();
 
+export const DEFAULT_MEDIA_API_BASE = typeof window !== "undefined"
+  ? `${window.location.protocol}//${window.location.hostname}:5180`
+  : "http://localhost:5180";
+
 export const DEFAULT_CUSTOM_APIS = [
   {
     id: "default-local-embed",
     name: "Yerel Ara API (Iframe + Kontrol)",
     mode: "embed",
-    movieUrl: "http://localhost:5180/embed/movie/{tmdb}",
-    tvUrl: "http://localhost:5180/embed/tv/{tmdb}/{season}/{episode}",
-    checkUrl: "http://localhost:5180/check/{type}/{tmdb}?season={season}&episode={episode}&title={title}&year={year}&runtime={runtime}",
+    movieUrl: `${DEFAULT_MEDIA_API_BASE}/embed/movie/{tmdb}`,
+    tvUrl: `${DEFAULT_MEDIA_API_BASE}/embed/tv/{tmdb}/{season}/{episode}`,
+    checkUrl: `${DEFAULT_MEDIA_API_BASE}/check/{type}/{tmdb}?season={season}&episode={episode}&title={title}&year={year}&runtime={runtime}`,
     apiKey: "",
     noReferrer: true,
     enabled: true,
@@ -42,8 +46,8 @@ export const DEFAULT_CUSTOM_APIS = [
     id: "default-local-json",
     name: "Yerel Ara API (JSON Çoklu Yayın)",
     mode: "json",
-    movieUrl: "http://localhost:5180/streams/movie/{tmdb}?title={title}&year={year}",
-    tvUrl: "http://localhost:5180/streams/tv/{tmdb}/{season}/{episode}?title={title}&year={year}",
+    movieUrl: `${DEFAULT_MEDIA_API_BASE}/streams/movie/{tmdb}?title={title}&year={year}`,
+    tvUrl: `${DEFAULT_MEDIA_API_BASE}/streams/tv/{tmdb}/{season}/{episode}?title={title}&year={year}`,
     checkUrl: "",
     apiKey: "",
     noReferrer: true,

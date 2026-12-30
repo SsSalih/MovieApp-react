@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiSettings } from "../components/Watch";
+import { DEFAULT_MEDIA_API_BASE } from "../lib/watch";
 
 const MAPPING_BASE_KEY = "mappingApiBase";
-const DEFAULT_BASE = "http://localhost:5180";
+const DEFAULT_BASE = DEFAULT_MEDIA_API_BASE;
 
 const STATUS_TABS = [
   ["all", "Tümü"],
@@ -208,7 +209,7 @@ function MappingManager() {
             type="text"
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
-            placeholder="http://localhost:5180"
+            placeholder={DEFAULT_BASE}
           />
         </label>
         <label>API anahtarı (isteğe bağlı)
