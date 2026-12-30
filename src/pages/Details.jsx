@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { ACTIONS, Strip, useMark } from "../components/Media";
 import { ErrorBox, Loading, StarRating } from "../components/Ui";
 import Watch from "../components/Watch";
@@ -95,10 +95,12 @@ export default function Details({ type }) {
           <div className="section-head"><h2>Oyuncular</h2></div>
           <div className="strip cast">
             {d.credits.cast.slice(0, 16).map((a) => (
-              <figure key={a.credit_id}>
-                {a.profile_path ? <img src={img(a.profile_path, "w185")} alt="" loading="lazy" /> : <span className="noface"><i className="bi bi-person" aria-hidden="true" /></span>}
-                <figcaption><strong>{a.name}</strong><span>{a.character}</span></figcaption>
-              </figure>
+              <Link key={a.credit_id} to={`/person/${a.id}`}>
+                <figure>
+                  {a.profile_path ? <img src={img(a.profile_path, "w185")} alt="" loading="lazy" /> : <span className="noface"><i className="bi bi-person" aria-hidden="true" /></span>}
+                  <figcaption><strong>{a.name}</strong><span>{a.character}</span></figcaption>
+                </figure>
+              </Link>
             ))}
           </div>
         </section>

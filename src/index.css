@@ -134,6 +134,15 @@ textarea, .auth input, .settings input { width: 100%; padding: 10px 12px; border
 .noface { display: grid; place-items: center; font-size: 2rem; color: var(--muted); }
 .cast figcaption { margin-top: 8px; font-size: .86rem; line-height: 1.3; }
 .cast figcaption span { display: block; color: var(--muted); }
+.cast a { border-radius: 10px; }
+.cast a:hover strong { color: var(--gold); }
+
+/* Oyuncu */
+.person { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; margin-bottom: 36px; }
+.person > img, .person > .noface { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 12px; }
+.person > div { display: grid; gap: 12px; justify-items: start; }
+.bio { max-width: 70ch; white-space: pre-line; }
+.bio-short { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* İzle */
 .watch { display: grid; gap: 14px; }
@@ -275,6 +284,8 @@ textarea, .auth input, .settings input { width: 100%; padding: 10px 12px; border
   .notice-area { bottom: 84px; }
 }
 @media (max-width: 620px) {
+  .person { grid-template-columns: 104px minmax(0, 1fr); gap: 18px; }
+  .person .bio, .person .link { margin-left: -122px; }
   .api-form-grid { grid-template-columns: 1fr; }
   .api-item, .mapping-item { flex-direction: column; }
   .topbar-in { gap: 12px; }
