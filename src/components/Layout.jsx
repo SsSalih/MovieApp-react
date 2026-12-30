@@ -10,6 +10,7 @@ const LINKS = [
   { to: "/recommend", icon: "stars", label: "Öneriler" },
   { to: "/library", icon: "collection-play", label: "Kütüphanem" },
   { to: "/books", icon: "book", label: "Kitaplar" },
+  { to: "/settings", icon: "gear", label: "Ayarlar" },
 ];
 
 function SearchBox() {

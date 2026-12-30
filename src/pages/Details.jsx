@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { ACTIONS, Strip, useMark } from "../components/Media";
 import { ErrorBox, Loading, StarRating } from "../components/Ui";
+import Watch from "../components/Watch";
 import { useLibrary } from "../context/LibraryContext";
 import { img, normalize, tmdb } from "../lib/tmdb";
 import { useAsync } from "../lib/useAsync";
@@ -31,7 +32,7 @@ export default function Details({ type }) {
   const [showTrailer, setShowTrailer] = useState(false);
   const { loading, data, error } = useAsync(async () => {
     const [d, trVideos, enVideos] = await Promise.all([
-      tmdb(`/${type}/${id}`, { append_to_response: "credits,recommendations" }),
+      tmdb(`/${type}/${id}`, { append_to_response: "credits,recommendations,external_ids" }),
       tmdb(`/${type}/${id}/videos`).catch(() => ({ results: [] })),
       tmdb(`/${type}/${id}/videos`, { language: "en-US" }).catch(() => ({ results: [] })),
     ]);
@@ -88,6 +89,7 @@ export default function Details({ type }) {
         </div>
       </section>
       {showTrailer && <div className="wrap"><div className="video"><iframe src={`https://www.youtube-nocookie.com/embed/${trailer}`} title={`${media.title} fragmanı`} allowFullScreen /></div></div>}
+      <Watch key={`${type}${media.id}`} type={type} id={media.id} details={d} title={media.title} />
       {d.credits.cast.length > 0 && (
         <section className="section wrap">
           <div className="section-head"><h2>Oyuncular</h2></div>

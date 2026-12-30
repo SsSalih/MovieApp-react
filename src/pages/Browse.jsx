@@ -43,7 +43,7 @@ export default function Browse({ type }) {
       {loading && !data ? <Loading /> : data && (
         <div className={loading ? "stale" : ""}>
           {data.results.length ? <Grid items={data.results.map((x) => normalize(x, type))} />
-            : <Empty title="Sonuç yok" text="Seçtiğin türlerin hepsine uyan yapım bulunamadı. Bir türü kaldırmayı dene." />}
+            : <Empty title="Sonuç yok" text="Seçtiğin süzgeçlere uyan yapım bulunamadı. Birini kaldırmayı dene." />}
           <Pager page={page} total={data.total_pages} onChange={(p) => set({ page: p })} />
         </div>
       )}

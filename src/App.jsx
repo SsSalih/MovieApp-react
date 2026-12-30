@@ -8,6 +8,7 @@ import Search from "./pages/Search";
 import Recommend from "./pages/Recommend";
 import Library from "./pages/Library";
 import Profile from "./pages/Profile";
+import Settings from "./pages/Settings";
 import Auth from "./pages/Auth";
 import BooksLayout from "./context/BooksContext";
 import Books from "./pages/Books";
@@ -27,6 +28,7 @@ const router = createBrowserRouter([
       { path: "tvseries/:id", element: <Details type="tv" /> },
       { path: "login", element: <Auth key="login" mode="login" /> },
       { path: "register", element: <Auth key="register" mode="register" /> },
+      { path: "settings", element: <Settings /> },
       {
         element: <RequireUser />,
         children: [
