@@ -62,9 +62,9 @@ export const Grid = ({ items, ...rest }) => (
   <div className="grid">{items.map((m) => <MediaCard key={`${m.type}${m.id}`} media={m} reason={m.reason} {...rest} />)}</div>
 );
 
-export const Strip = ({ title, to, items, ...rest }) => items?.length ? (
+export const Strip = ({ title, text, to, items, ...rest }) => items?.length ? (
   <section className="section wrap">
-    <div className="section-head"><h2>{title}</h2>{to && <Link to={to}>Tümünü gör</Link>}</div>
+    <div className="section-head"><div><h2>{title}</h2>{text && <p className="muted">{text}</p>}</div>{to && <Link to={to}>Tümünü gör</Link>}</div>
     <div className="strip">{items.map((m) => <MediaCard key={`${m.type}${m.id}`} media={m} reason={m.reason} {...rest} />)}</div>
   </section>
 ) : null;

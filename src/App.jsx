@@ -5,6 +5,7 @@ import Home from "./pages/Home";
 import Browse from "./pages/Browse";
 import Details from "./pages/Details";
 import Person from "./pages/Person";
+import Collection from "./pages/Collection";
 import Search from "./pages/Search";
 import Recommend from "./pages/Recommend";
 import Library from "./pages/Library";
@@ -28,6 +29,7 @@ const router = createBrowserRouter([
       { path: "tvseries/search", element: <Search key="tv" type="tv" /> },
       { path: "tvseries/:id", element: <Details type="tv" /> },
       { path: "person/:id", element: <Person /> },
+      { path: "collections/:key", element: <Collection /> },
       { path: "login", element: <Auth key="login" mode="login" /> },
       { path: "register", element: <Auth key="register" mode="register" /> },
       { path: "settings", element: <Settings /> },

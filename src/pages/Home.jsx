@@ -1,7 +1,9 @@
 import { Link } from "react-router";
 import { useLibrary } from "../context/LibraryContext";
+import CollectionRow from "../components/CollectionRow";
 import { entryToMedia, Strip } from "../components/Media";
 import { ErrorBox, Loading } from "../components/Ui";
+import { COLLECTIONS } from "../lib/collections";
 import { img, normalize, tmdb } from "../lib/tmdb";
 import { recommend } from "../lib/recommend";
 import { useAsync } from "../lib/useAsync";
@@ -49,6 +51,7 @@ export default function Home() {
       {popular.error && <div className="wrap"><ErrorBox message={popular.error} /></div>}
       <Strip title="Bu hafta öne çıkan filmler" to="/movies" items={popular.data?.movies} />
       <Strip title="Bu hafta öne çıkan diziler" to="/tvseries" items={popular.data?.tv} />
+      {COLLECTIONS.map((c) => <CollectionRow key={c.key} collection={c} />)}
     </>
   );
 }
