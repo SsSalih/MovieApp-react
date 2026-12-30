@@ -12,7 +12,7 @@ import {
 import { createWorker } from "./worker.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_MAPPINGS_FILE = path.join(__dirname, "data", "mappings.json");
+const DEFAULT_MAPPINGS_FILE = process.env.MAPPINGS_FILE || path.join(__dirname, "data", "mappings.json");
 
 function escapeHtml(str) {
   return String(str || "")
