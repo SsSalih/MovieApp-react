@@ -13,6 +13,22 @@ const SORTS = {
   old: ["En eski", (a, b) => (a.year || 9999) - (b.year || 9999) || b.votes - a.votes],
 };
 
+const JOBS = { Director: "Yönetmen", Creator: "Yaratıcı", "Series Director": "Yönetmen", "Co-Director": "Yardımcı yönetmen" };
+
+// Aynı yapımdaki birden çok görev tek kartta birleşir.
+function toMade(crew) {
+  const made = new Map();
+  for (const c of crew) {
+    const job = Object.hasOwn(JOBS, c.job || "") && JOBS[c.job];
+    if (!job) continue;
+    const key = `${c.media_type}${c.id}`;
+    const item = made.get(key) || { ...normalize(c, c.media_type), jobs: [] };
+    if (!item.jobs.includes(job)) item.jobs.push(job);
+    made.set(key, item);
+  }
+  return [...made.values()].map((m) => ({ ...m, reason: m.jobs.join(", ") }));
+}
+
 // Konuk olduğu programlar sayılmaz; aynı yapımdaki birden çok rol tek kartta birleşir.
 function toRoles(cast) {
   const roles = new Map();
@@ -47,11 +63,17 @@ export default function Person() {
 
   const type = ["movie", "tv"].includes(params.get("type")) ? params.get("type") : "all";
   const sort = Object.hasOwn(SORTS, params.get("sort") || "") ? params.get("sort") : "popular";
+  const acted = toRoles(p.combined_credits.cast);
+  const made = toMade(p.combined_credits.crew);
+  // Adresteki bölüm boşsa kişinin asıl işi gösterilir.
+  const usual = made.length && (p.known_for_department !== "Acting" || !acted.length) ? "made" : "acted";
+  const asked = params.get("role");
+  const role = (asked === "made" && made.length) || (asked === "acted" && acted.length) ? asked : usual;
   const set = (patch) => {
-    const next = { type, sort, ...patch };
-    setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v !== "all" && v !== "popular")), { replace: true, preventScrollReset: true });
+    const next = { role, type, sort, ...patch };
+    setParams(Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== "all" && v !== "popular" && !(k === "role" && v === usual))), { replace: true, preventScrollReset: true });
   };
-  const roles = toRoles(p.combined_credits.cast);
+  const roles = role === "made" ? made : acted;
   const count = (t) => roles.filter((r) => r.type === t).length;
   const shown = roles.filter((r) => type === "all" || r.type === type).sort(SORTS[sort][1]);
   const today = new Date().toLocaleDateString("sv");
@@ -74,7 +96,9 @@ export default function Person() {
         </div>
       </div>
       <div className="page-head">
-        <h2>Oynadığı yapımlar</h2>
+        {made.length > 0 && acted.length > 0
+          ? <Segmented label="Görevi" value={role} onChange={(v) => set({ role: v, type: "all" })} options={[["made", `Yönettikleri (${made.length})`], ["acted", `Oynadıkları (${acted.length})`]]} />
+          : <h2>{role === "made" ? "Yönettiği yapımlar" : "Oynadığı yapımlar"}</h2>}
         <label className="select">Sırala
           <select value={sort} onChange={(e) => set({ sort: e.target.value })}>
             {Object.entries(SORTS).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}
@@ -83,7 +107,7 @@ export default function Person() {
       </div>
       <Segmented label="Tür" value={type} onChange={(v) => set({ type: v })}
         options={[["all", `Hepsi (${roles.length})`], ["movie", `Film (${count("movie")})`], ["tv", `Dizi (${count("tv")})`]]} />
-      {shown.length ? <Grid items={shown} /> : <Empty title="Yapım yok" text="Bu bölümde gösterilecek bir rolü bulunamadı." />}
+      {shown.length ? <Grid items={shown} /> : <Empty title="Yapım yok" text="Bu bölümde gösterilecek yapım bulunamadı." />}
     </div>
   );
 }

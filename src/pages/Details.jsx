@@ -65,7 +65,7 @@ export default function Details({ type }) {
           <div className="detail-body">
             <h1>{media.title}</h1>
             <p className="facts">{facts.map((f) => <span key={f}>{f}</span>)}</p>
-            {makers.length > 0 && <p className="muted">{type === "tv" ? "Yaratıcı" : "Yönetmen"}: <strong>{makers.map((m) => m.name).join(", ")}</strong></p>}
+            {makers.length > 0 && <p className="muted">{type === "tv" ? "Yaratıcı" : "Yönetmen"}: {makers.map((m, i) => <span key={m.id}>{i > 0 && ", "}<Link className="maker" to={`/person/${m.id}?role=made`}>{m.name}</Link></span>)}</p>}
             <p className="tags">{d.genres.map((g) => <span key={g.id}>{g.name}</span>)}</p>
             <p className="overview">{media.overview || "Bu yapım için Türkçe özet yok."}</p>
             {trailer && <button className="btn" onClick={() => setShowTrailer((v) => !v)}><i className="bi bi-play-fill" aria-hidden="true" /> {showTrailer ? "Fragmanı kapat" : "Fragmanı izle"}</button>}

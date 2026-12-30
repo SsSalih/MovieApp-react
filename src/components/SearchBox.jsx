@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { prepareIndex, suggestLocal, suggestRemote } from "../lib/suggest";
 import { img, linkTo } from "../lib/tmdb";
 
-const KIND = { movie: "Film", tv: "Dizi", person: "Oyuncu" };
+const KIND = { movie: "Film", tv: "Dizi", person: "Kişi" };
 const pathOf = (s) => (s.type === "person" ? `/person/${s.id}` : linkTo(s.type, s.id));
 
 export default function SearchBox() {
