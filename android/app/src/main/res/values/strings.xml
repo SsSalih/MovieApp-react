@@ -10,4 +10,7 @@
     <string name="update_no_download">Güncelleme indirilemedi, bağlantını kontrol et</string>
     <string name="update_failed">Güncelleme kurulamadı</string>
     <string name="update_done">Movie App güncellendi, yeniden açabilirsin</string>
+    <string name="update_channel">Güncellemeler</string>
+    <string name="update_ready">Yeni sürüm hazır: %1$s</string>
+    <string name="update_tap">Yüklemek için dokun.</string>
 </resources>

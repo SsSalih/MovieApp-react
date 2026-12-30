@@ -1,5 +1,5 @@
 'use strict';
-// Emülatörde: sunucu kapalı uyarısı, sitenin açılması, ilk APK'dan ve yeni APK'dan güncelleme.
+// Emülatörde: sunucu kapalı uyarısı, sitenin açılması, ilk APK'dan güncelleme, yeni APK'da bildirimden güncelleme.
 // Kullanım: node android/deneme.cjs ilk.apk yeni.apk sonraki.apk
 const { execFileSync, fork } = require('child_process');
 const fs = require('fs');
@@ -104,25 +104,45 @@ async function main() {
   adb('install', '-r', current);
   if (version() !== 50) throw new Error('üstüne kurulmadı');
   open();
+  await tap('bildirim izni', /^Allow$/);
   await waitFor('site yeni APK ile açıldı', 60, () => find(/Hesap oluştur/));
   await sleep(3000);
   if (find(/Yeni sürüm hazır/)) throw new Error('güncel sürümde güncelleme gösteriyor');
 
-  // Yeni APK kendini günceller; ilk seferde izin ister
-  publish(99, next);
+  // Güncel sürümde bildirim çıkmaz
+  const notified = () => new RegExp('NotificationRecord\\([^\\n]*pkg=' + PKG).test(sh('dumpsys notification --noredact'));
+  const runCheck = () => sh(`cmd jobscheduler run -f ${PKG} 1`);
   await leave();
+  runCheck();
+  await sleep(4000);
+  if (notified()) throw new Error('güncel sürümde bildirim gösteriyor');
+
+  // Sitedeki düğme güncellemeyi başlatır; izin verilmeden dönülür
+  publish(99, next);
   open();
   await tap('yeni APK Güncelle düğmesi', /^Güncelle$/);
+  await waitFor('düğme izin ekranını açtı', 60, () => find(/^Allow from this source$/));
+  sh('input keyevent KEYCODE_BACK');
+  await sleep(1000);
+  await leave();
+
+  // Uygulama arka plandayken bildirim gelir, basılınca indirip kurar
+  runCheck();
+  await waitFor('güncelleme bildirimi geldi', 30, notified);
+  sh('cmd statusbar expand-notifications');
+  await sleep(1500);
+  shot('4-bildirim');
+  await tap('güncelleme bildirimi', /Yeni sürüm hazır: 99\.0/);
   await tap('izin ekranı', /^Allow from this source$/);
   await sleep(1500);
-  shot('4-izin');
+  shot('5-izin');
   sh('input keyevent KEYCODE_BACK');
   let asked = false;
   await waitFor('yeni sürüm kuruldu', 90, () => {
     if (version() === 99) return true;
     const at = find(/^(update|install|güncelle|yükle)$/i);
     if (at && !/com\.sssalih\.movieapp\/\.MainActivity/.test(sh('dumpsys activity activities | grep -i resumed'))) {
-      if (!asked) shot('5-onay');
+      if (!asked) shot('6-onay');
       asked = true;
       sh('input tap ' + at.join(' '));
     }
@@ -130,12 +150,12 @@ async function main() {
   });
   console.log('Android onay sordu mu:', asked);
   await sleep(1000);
-  shot('6-kuruldu');
+  shot('7-kuruldu');
   open();
   await waitFor('güncellemeden sonra site açılıyor', 60, () => find(/Hesap oluştur/));
   await sleep(3000);
   if (find(/Yeni sürüm hazır/)) throw new Error('güncelledikten sonra hâlâ soruyor');
-  shot('7-sonra');
+  shot('8-sonra');
   if (/FATAL EXCEPTION[\s\S]{0,300}com\.sssalih\.movieapp/.test(adb('logcat', '-d'))) throw new Error('uygulama çöktü');
   console.log('OK hepsi');
 }

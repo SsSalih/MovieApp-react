@@ -26,4 +26,4 @@ Mesajlar yalnızca o iframe'den ve kaynağın URL'siyle aynı adresten kabul edi
 
 ## Android uygulaması
 
-`android/` klasöründeki uygulama siteyi sunucudan açar. APK, Actions sekmesindeki **APK** iş akışı elle çalıştırılarak derlenir. Gereken secret'lar: `SERVER_URL`, `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`.
+`android/` klasöründeki uygulama siteyi sunucudan açar. APK, Actions sekmesindeki **APK** iş akışı elle çalıştırılarak derlenir. Uygulama kapalıyken saatte bir `/app/latest.json` dosyasına bakar; yeni APK varsa bildirim gösterir, bildirime basılınca indirip kurar. Gereken secret'lar: `SERVER_URL`, `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`.

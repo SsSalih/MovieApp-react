@@ -35,6 +35,7 @@ public class AppUpdate extends BroadcastReceiver {
             return;
         }
         if (!RUNNING.compareAndSet(false, true)) return;
+        UpdateCheck.dismiss(activity);
         toast(activity, R.string.update_loading);
         Context context = activity.getApplicationContext();
         new Thread(() -> {
@@ -95,6 +96,8 @@ public class AppUpdate extends BroadcastReceiver {
     @SuppressWarnings("deprecation")
     public void onReceive(Context context, Intent intent) {
         if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
+            UpdateCheck.schedule(context);
+            UpdateCheck.dismiss(context);
             toast(context, R.string.update_done); // Android güncellerken uygulamayı kapatır
             return;
         }

@@ -1,9 +1,11 @@
 package com.sssalih.movieapp;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -56,6 +58,31 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Chrome());
 
         if (state == null || web.restoreState(state) == null) web.loadUrl(BuildConfig.SERVER_URL);
+
+        UpdateCheck.schedule(this);
+        if (state == null && !updateFromNotification(getIntent())) askNotifications();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        updateFromNotification(intent);
+    }
+
+    /** Güncelleme bildirimine basılınca doğrudan indirip kurar. */
+    private boolean updateFromNotification(Intent intent) {
+        if (!UpdateCheck.ACTION_UPDATE.equals(intent.getAction())
+                || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
+        AppUpdate.start(this);
+        return true;
+    }
+
+    // Reddedilirse Android bir süre sonra kendisi sormayı bırakır.
+    private void askNotifications() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
+        }
     }
 
     private View offlineView() {
