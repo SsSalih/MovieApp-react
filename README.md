@@ -15,6 +15,15 @@ npm run dev
 
 Öneri algoritması `src/lib/recommend.js` dosyasında, nasıl çalıştığı dosyanın başında yazar.
 
+## Gömülü oynatıcıda kalınan yer
+
+Tarayıcı, iframe içindeki videonun dakikasını okumaya izin vermez. Gömülen sayfa `postMessage` ile bildirirse "İzlemeye devam et" kaldığı saniyeden açılır:
+
+- Sayfadan uygulamaya: `{ source: "movieapp-player", event, time, duration }`. `event`: `ready`, `time`, `pause` veya `ended`; süreler saniyedir.
+- Uygulamadan sayfaya, `ready` gelince: `{ source: "movieapp", event: "seek", time }`.
+
+Mesajlar yalnızca o iframe'den ve kaynağın URL'siyle aynı adresten kabul edilir; sayfa başka adrese yönleniyorsa son adres yazılmalıdır. Bildirmeyen oynatıcılarda, oynatıcıya tıklanınca yalnızca son açılan film veya bölüm hatırlanır.
+
 ## Android uygulaması
 
 `android/` klasöründeki uygulama siteyi sunucudan açar. APK, Actions sekmesindeki **APK** iş akışı elle çalıştırılarak derlenir. Gereken secret'lar: `SERVER_URL`, `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`.

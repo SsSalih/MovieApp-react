@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { progressOf, useProgress } from "../lib/progress";
 import { useAsync } from "../lib/useAsync";
+import EmbedPlayer from "./EmbedPlayer";
 import {
   addCustomApi,
   API_MODES,
@@ -417,7 +419,8 @@ export function ApiSettings({ standalone = false }) {
   );
 }
 
-function StreamVideo({ src, title, remoteSubtitles = [] }) {
+function StreamVideo({ src, title, media, autoPlay, remoteSubtitles = [] }) {
+  const { restore, events: progress } = useProgress(media);
   const [selectedSub, setSelectedSub] = useState("");
   const [localSub, setLocalSub] = useState(null);
   const [track, setTrack] = useState(null);
@@ -473,7 +476,8 @@ function StreamVideo({ src, title, remoteSubtitles = [] }) {
 
   return (
     <div className="player">
-      <video key={src} src={src} controls playsInline preload="metadata" aria-label={title}
+      <video key={src} src={src} controls playsInline preload="metadata" aria-label={title} {...progress}
+        onLoadedMetadata={(e) => { restore(e.currentTarget); if (autoPlay) e.currentTarget.play().catch(() => {}); }}
         onError={() => setProblem("Bu video oynatılamadı. Kaynağı veya bağlantıyı kontrol et.")}>
         {track && (
           <track
@@ -513,15 +517,15 @@ function StreamVideo({ src, title, remoteSubtitles = [] }) {
   );
 }
 
-function CustomPlayer({ type, id, details, title }) {
+function CustomPlayer({ type, id, details, title, media, resuming }) {
   const apis = useCustomApis();
   const configured = useMemo(
     () => apis.filter((a) => a.enabled && (type === "tv" ? a.tvUrl : a.movieUrl)),
     [apis, type]
   );
   const seasons = type === "tv" ? (details.seasons || []).filter((s) => s.season_number > 0) : [];
-  const [season, setSeason] = useState(() => seasons[0]?.season_number || 1);
-  const [episode, setEpisode] = useState(1);
+  const [season, setSeason] = useState(() => progressOf(media)?.season || seasons[0]?.season_number || 1);
+  const [episode, setEpisode] = useState(() => progressOf(media)?.episode || 1);
   const [scanNonce, setScanNonce] = useState(0);
   const [scan, setScan] = useState({ loading: false, results: [] });
   const [activeId, setActiveId] = useState(null);
@@ -530,6 +534,11 @@ function CustomPlayer({ type, id, details, title }) {
 
   const selectedSeason = seasons.find((s) => s.season_number === season);
   const episodeCount = Math.max(1, selectedSeason?.episode_count || 30);
+
+  const nextSeason = seasons.find((s) => s.season_number === season + 1 && s.episode_count > 0);
+  const next = type !== "tv" || !selectedSeason ? null
+    : episode < episodeCount ? { season, episode: episode + 1 } : nextSeason ? { season: season + 1, episode: 1 } : null;
+  const playing = type === "tv" ? { ...media, season, episode, next, source: "api" } : { ...media, source: "api" };
 
   const imdbId = details.imdb_id || details.external_ids?.imdb_id || "";
   const year = (details.release_date || details.first_air_date || "").slice(0, 4);
@@ -661,19 +670,18 @@ function CustomPlayer({ type, id, details, title }) {
                   src={activeStream.url}
                   title={`${title} - ${activeResult.api.name}`}
                   remoteSubtitles={activeStream.subtitles}
+                  media={playing}
+                  autoPlay={resuming}
                 />
               ) : (
                 <>
-                  <div className="video">
-                    <iframe
-                      key={activeStream.url}
-                      src={activeStream.url}
-                      title={`${title} - ${activeResult.api.name}`}
-                      allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-                      allowFullScreen
-                      referrerPolicy={activeResult.api.noReferrer === false ? "origin" : "no-referrer"}
-                    />
-                  </div>
+                  <EmbedPlayer
+                    key={activeStream.url}
+                    src={activeStream.url}
+                    title={`${title} - ${activeResult.api.name}`}
+                    media={playing}
+                    noReferrer={activeResult.api.noReferrer !== false}
+                  />
                   <div className="api-player-bar">
                     <a className="link" href={activeStream.url} target="_blank" rel="noreferrer">Yeni sekmede aç</a>
                   </div>
@@ -706,7 +714,8 @@ function CustomPlayer({ type, id, details, title }) {
   );
 }
 
-function Player({ versions, title }) {
+function Player({ versions, title, media, autoPlay }) {
+  const { restore, events: progress } = useProgress(media);
   const video = useRef(null);
   const resume = useRef(null);
   // Kaliteler çoğu zaman ayrı yüklemelerdedir; bu yüzden önce kalite, sonra o kalitedeki sürüm seçilir.
@@ -752,7 +761,11 @@ function Player({ versions, title }) {
   };
   const onLoaded = () => {
     setReady(true);
-    if (!resume.current) return;
+    if (!resume.current) {
+      restore(video.current);
+      if (autoPlay) video.current.play().catch(() => {});
+      return;
+    }
     const { time, playing } = resume.current;
     resume.current = null;
     video.current.currentTime = time;
@@ -769,7 +782,7 @@ function Player({ versions, title }) {
   return (
     <div className="player">
       <video ref={video} src={quality.url} controls playsInline preload="metadata" aria-label={title}
-        onLoadedMetadata={onLoaded} onError={() => setProblem("Bu dosya oynatılamadı. Başka bir kalite veya sürüm dene.")}>
+        {...progress} onLoadedMetadata={onLoaded} onError={() => setProblem("Bu dosya oynatılamadı. Başka bir kalite veya sürüm dene.")}>
         {track && <track key={track} kind="subtitles" src={track} label="Altyazı" ref={(el) => { if (el) el.track.mode = "showing"; }} />}
       </video>
       {!ready && !problem && <p className="muted" role="status">Film yükleniyor. Internet Archive bazen yavaş açılır.</p>}
@@ -799,8 +812,8 @@ function Player({ versions, title }) {
   );
 }
 
-function Free({ id, details, title }) {
-  const [open, setOpen] = useState(false);
+function Free({ id, details, title, media, resuming }) {
+  const [open, setOpen] = useState(resuming);
   const { loading, data, error } = useAsync(() => findFree(id, details), [id]);
   if (loading) return <p className="muted">Ücretsiz sürüm aranıyor</p>;
   if (error) return <p className="muted">Ücretsiz sürümlere bakılamadı.</p>;
@@ -810,20 +823,30 @@ function Free({ id, details, title }) {
       <button className="btn btn-primary" type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <i className="bi bi-play-fill" aria-hidden="true" /> {open ? "Oynatıcıyı kapat" : "Ücretsiz izle"}
       </button>
-      {open && <Player versions={data} title={title} />}
+      {open && <Player versions={data} title={title} media={{ ...media, source: "free" }} autoPlay={resuming} />}
     </div>
   );
 }
 
 export default function Watch({ type, id, details, title }) {
+  const [params] = useSearchParams();
+  const section = useRef(null);
+  const media = { type, id, title, poster: details.poster_path, backdrop: details.backdrop_path };
+  // "İzlemeye devam et"ten gelince en son hangi oynatıcıda kalındıysa o açılır.
+  const [resuming] = useState(() => (params.get("devam") === "1" && progressOf(media)?.source) || null);
+  useEffect(() => {
+    if (!resuming) return;
+    const timer = setTimeout(() => section.current?.scrollIntoView(), 100); // sayfanın başa sarmasından sonra
+    return () => clearTimeout(timer);
+  }, [resuming]);
   return (
-    <section className="section wrap watch">
+    <section className="section wrap watch" ref={section}>
       <div className="section-head">
         <h2>İzle</h2>
         <Link to="/settings">API ayarları</Link>
       </div>
-      <CustomPlayer type={type} id={id} details={details} title={title} />
-      {mayBeFree(type, details) && <Free id={id} details={details} title={title} />}
+      <CustomPlayer type={type} id={id} details={details} title={title} media={media} resuming={resuming === "api"} />
+      {mayBeFree(type, details) && <Free id={id} details={details} title={title} media={media} resuming={resuming === "free"} />}
     </section>
   );
 }

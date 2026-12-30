@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { useLibrary } from "../context/LibraryContext";
 import CollectionRow from "../components/CollectionRow";
+import ContinueRow from "../components/ContinueRow";
 import { entryToMedia, Strip } from "../components/Media";
 import { ErrorBox, Loading } from "../components/Ui";
 import { COLLECTIONS } from "../lib/collections";
@@ -44,6 +45,7 @@ export default function Home() {
           )}
         </div>
       </section>
+      <ContinueRow />
       {user && recs.loading && <Loading text="Önerilerin hazırlanıyor" />}
       <Strip title="Senin için" to="/recommend" items={recs.data?.filter((m) => !list.some((e) => e.dismissed && e.mediaType === m.type && e.externalApiId === m.id))} dismissible />
       <Strip title="İzleme listen" to="/library?tab=watchlist" items={watchlist.slice(0, 14).map(entryToMedia)} />
