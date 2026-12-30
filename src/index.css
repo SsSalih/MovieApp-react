@@ -65,6 +65,10 @@ button:disabled { cursor: default; opacity: .45; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .section-head a { color: var(--gold); font-size: .94rem; white-space: nowrap; }
 .section-head a:hover, .auth a:hover { text-decoration: underline; }
+.subsync[open] > summary { margin-bottom: 14px; }
+.subsync .row-actions { margin-bottom: 12px; }
+.subsync-mark { display: grid; gap: 10px; justify-items: start; margin-bottom: 12px; }
+.subsync-mark select { max-width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .watch { scroll-margin-top: 64px; }
 .strip.continue { grid-auto-columns: 260px; }
 .continue article { position: relative; min-width: 0; }

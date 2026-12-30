@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { progressOf, useProgress } from "../lib/progress";
 import { useAsync } from "../lib/useAsync";
+import { decodeSubtitle } from "../lib/subtitles";
 import EmbedPlayer from "./EmbedPlayer";
+import { SubtitleSync, SubtitleTrack, useSubtitles } from "./Subtitles";
 import {
   addCustomApi,
   API_MODES,
@@ -17,7 +19,6 @@ import {
   probeApiSource,
   removeCustomApi,
   restoreDefaultCustomApis,
-  srtToVtt,
   toggleCustomApi,
   updateCustomApi,
   useCustomApis,
@@ -423,7 +424,8 @@ function StreamVideo({ src, title, media, autoPlay, remoteSubtitles = [] }) {
   const { restore, events: progress } = useProgress(media);
   const [selectedSub, setSelectedSub] = useState("");
   const [localSub, setLocalSub] = useState(null);
-  const [track, setTrack] = useState(null);
+  const video = useRef(null);
+  const subtitles = useSubtitles(localSub ? { id: `${localSub.label}:${localSub.text.length}`, text: localSub.text } : { id: selectedSub, url: selectedSub });
   const [problem, setProblem] = useState(null);
 
   useEffect(() => {
@@ -432,40 +434,12 @@ function StreamVideo({ src, title, media, autoPlay, remoteSubtitles = [] }) {
     setProblem(null);
   }, [src]);
 
-  useEffect(() => {
-    setTrack(null);
-    let active = true;
-    let blobUrl;
-
-    if (localSub) {
-      blobUrl = URL.createObjectURL(new Blob([srtToVtt(localSub.text)], { type: "text/vtt" }));
-      setTrack({ url: blobUrl, label: localSub.label });
-    } else if (selectedSub) {
-      fetch(selectedSub).then((r) => {
-        if (!r.ok) throw new Error();
-        return r.text();
-      }).then((text) => {
-        if (!active) return;
-        blobUrl = URL.createObjectURL(new Blob([srtToVtt(text)], { type: "text/vtt" }));
-        const match = remoteSubtitles.find((s) => s.url === selectedSub);
-        setTrack({ url: blobUrl, label: match?.label || "Altyazı" });
-      }).catch(() => {
-        if (active) setProblem("Altyazı yüklenemedi.");
-      });
-    }
-
-    return () => {
-      active = false;
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
-    };
-  }, [localSub, selectedSub, remoteSubtitles]);
-
   const onPickLocalSub = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
     try {
-      const text = await file.text();
+      const text = decodeSubtitle(await file.arrayBuffer());
       setProblem(null);
       setSelectedSub("");
       setLocalSub({ label: file.name, text });
@@ -476,20 +450,12 @@ function StreamVideo({ src, title, media, autoPlay, remoteSubtitles = [] }) {
 
   return (
     <div className="player">
-      <video key={src} src={src} controls playsInline preload="metadata" aria-label={title} {...progress}
+      <video ref={video} key={src} src={src} controls playsInline preload="metadata" aria-label={title} {...progress}
         onLoadedMetadata={(e) => { restore(e.currentTarget); if (autoPlay) e.currentTarget.play().catch(() => {}); }}
         onError={() => setProblem("Bu video oynatılamadı. Kaynağı veya bağlantıyı kontrol et.")}>
-        {track && (
-          <track
-            key={track.url}
-            kind="subtitles"
-            src={track.url}
-            label={track.label}
-            ref={(el) => { if (el) el.track.mode = "showing"; }}
-          />
-        )}
+        <SubtitleTrack subtitles={subtitles} />
       </video>
-      {problem && <p className="bad" role="alert">{problem}</p>}
+      {(problem || subtitles.error) && <p className="bad" role="alert">{problem || subtitles.error}</p>}
       <div className="api-player-bar">
         {remoteSubtitles.length > 0 && (
           <label className="select">Altyazı
@@ -513,6 +479,7 @@ function StreamVideo({ src, title, media, autoPlay, remoteSubtitles = [] }) {
         )}
         <a className="link" href={src} target="_blank" rel="noreferrer">Yeni sekmede aç</a>
       </div>
+      <SubtitleSync subtitles={subtitles} video={video} />
     </div>
   );
 }
@@ -727,25 +694,9 @@ function Player({ versions, title, media, autoPlay }) {
   const version = options.find((v) => v.id === versionId);
   const quality = version.qualities.find((q) => q.height === height);
   const [subtitle, setSubtitle] = useState("");
-  const [track, setTrack] = useState(null);
+  const subtitles = useSubtitles({ id: subtitle, url: subtitle });
   const [problem, setProblem] = useState(null);
   const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setTrack(null);
-    if (!subtitle) return;
-    let active = true;
-    let blob;
-    fetch(subtitle).then((r) => {
-      if (!r.ok) throw new Error();
-      return r.text();
-    }).then((text) => {
-      if (!active) return;
-      blob = URL.createObjectURL(new Blob([srtToVtt(text)], { type: "text/vtt" }));
-      setTrack(blob);
-    }).catch(() => active && setProblem("Altyazı yüklenemedi."));
-    return () => { active = false; if (blob) URL.revokeObjectURL(blob); };
-  }, [subtitle]);
 
   // Kalite değişince film kaldığı yerden sürer.
   const changeQuality = (value) => {
@@ -783,10 +734,10 @@ function Player({ versions, title, media, autoPlay }) {
     <div className="player">
       <video ref={video} src={quality.url} controls playsInline preload="metadata" aria-label={title}
         {...progress} onLoadedMetadata={onLoaded} onError={() => setProblem("Bu dosya oynatılamadı. Başka bir kalite veya sürüm dene.")}>
-        {track && <track key={track} kind="subtitles" src={track} label="Altyazı" ref={(el) => { if (el) el.track.mode = "showing"; }} />}
+        <SubtitleTrack subtitles={subtitles} />
       </video>
       {!ready && !problem && <p className="muted" role="status">Film yükleniyor. Internet Archive bazen yavaş açılır.</p>}
-      {problem && <p className="bad" role="alert">{problem}</p>}
+      {(problem || subtitles.error) && <p className="bad" role="alert">{problem || subtitles.error}</p>}
       <div className="player-options">
         <label className="select">Kalite
           <select value={height} disabled={heights.length < 2} onChange={(e) => changeQuality(Number(e.target.value))}>
@@ -808,6 +759,7 @@ function Player({ versions, title, media, autoPlay }) {
         </label>
         <a className="link" href={version.page} target="_blank" rel="noreferrer">Internet Archive sayfası</a>
       </div>
+      <SubtitleSync subtitles={subtitles} video={video} />
     </div>
   );
 }

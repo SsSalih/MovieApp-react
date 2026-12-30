@@ -497,6 +497,3 @@ export async function findFree(id, d) {
   const metas = await Promise.all(items.map((x) => json(`${ARCHIVE}/metadata/${x.identifier}`).catch(() => ({}))));
   return items.map((x, i) => toVersion(x, metas[i], d.runtime)).filter(Boolean);
 }
-
-export const srtToVtt = (text) =>
-  /^\uFEFF?WEBVTT/.test(text) ? text : `WEBVTT\n\n${text.replace(/^\uFEFF/, "").replace(/\r/g, "").replace(/(\d\d:\d\d:\d\d)[,.](\d{1,3})/g, (_, time, ms) => `${time}.${ms.padEnd(3, "0")}`)}`;
