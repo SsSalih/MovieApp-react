@@ -6,6 +6,7 @@ import {
   API_MODES,
   API_PLACEHOLDERS,
   buildApiUrl,
+  DEFAULT_CUSTOM_APIS,
   exportCustomApis,
   findFree,
   importCustomApis,
@@ -13,6 +14,7 @@ import {
   moveCustomApi,
   probeApiSource,
   removeCustomApi,
+  restoreDefaultCustomApis,
   srtToVtt,
   toggleCustomApi,
   updateCustomApi,
@@ -250,44 +252,28 @@ export function ApiSettings({ standalone = false }) {
 
       <div className="api-presets">
         <span className="muted">Hızlı doldur:</span>
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={() => {
-            setEditingId(null);
-            setForm({
-              name: "Yerel Ara API",
-              mode: "embed",
-              movieUrl: "http://localhost:5180/embed/movie/{tmdb}",
-              tvUrl: "http://localhost:5180/embed/tv/{tmdb}/{season}/{episode}",
-              checkUrl: "http://localhost:5180/check/{type}/{tmdb}?season={season}&episode={episode}&title={title}&year={year}&runtime={runtime}",
-              apiKey: "",
-              noReferrer: true,
-            });
-            setMessage(null);
-          }}
-        >
-          Yerel Ara API (Iframe + Kontrol)
-        </button>
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={() => {
-            setEditingId(null);
-            setForm({
-              name: "Yerel Ara API (JSON)",
-              mode: "json",
-              movieUrl: "http://localhost:5180/streams/movie/{tmdb}?title={title}&year={year}",
-              tvUrl: "http://localhost:5180/streams/tv/{tmdb}/{season}/{episode}?title={title}&year={year}",
-              checkUrl: "",
-              apiKey: "",
-              noReferrer: true,
-            });
-            setMessage(null);
-          }}
-        >
-          Yerel Ara API (JSON Çoklu Yayın)
-        </button>
+        {DEFAULT_CUSTOM_APIS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              setEditingId(null);
+              setForm({
+                name: preset.name,
+                mode: preset.mode,
+                movieUrl: preset.movieUrl,
+                tvUrl: preset.tvUrl,
+                checkUrl: preset.checkUrl,
+                apiKey: preset.apiKey,
+                noReferrer: preset.noReferrer,
+              });
+              setMessage(null);
+            }}
+          >
+            {preset.name}
+          </button>
+        ))}
       </div>
 
       <form className="api-form" onSubmit={onSubmit} noValidate>
@@ -392,6 +378,19 @@ export function ApiSettings({ standalone = false }) {
       </form>
 
       <div className="api-io">
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => {
+            const { addedCount } = restoreDefaultCustomApis();
+            setMessage({
+              ok: true,
+              text: addedCount > 0 ? "Varsayılan API ayarları yüklendi." : "Varsayılan API ayarları zaten ekli.",
+            });
+          }}
+        >
+          Varsayılanları yükle
+        </button>
         <button type="button" className="btn btn-sm" disabled={!apis.length} onClick={handleExport}>JSON dışa aktar</button>
         <button type="button" className="btn btn-sm" onClick={() => fileRef.current?.click()}>JSON içe aktar</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={handleImport} />

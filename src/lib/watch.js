@@ -26,6 +26,31 @@ const CUSTOM_APIS_KEY = "customApis";
 const MODE_SET = new Set(API_MODES.map((m) => m.value));
 const listeners = new Set();
 
+export const DEFAULT_CUSTOM_APIS = [
+  {
+    id: "default-local-embed",
+    name: "Yerel Ara API (Iframe + Kontrol)",
+    mode: "embed",
+    movieUrl: "http://localhost:5180/embed/movie/{tmdb}",
+    tvUrl: "http://localhost:5180/embed/tv/{tmdb}/{season}/{episode}",
+    checkUrl: "http://localhost:5180/check/{type}/{tmdb}?season={season}&episode={episode}&title={title}&year={year}&runtime={runtime}",
+    apiKey: "",
+    noReferrer: true,
+    enabled: true,
+  },
+  {
+    id: "default-local-json",
+    name: "Yerel Ara API (JSON Çoklu Yayın)",
+    mode: "json",
+    movieUrl: "http://localhost:5180/streams/movie/{tmdb}?title={title}&year={year}",
+    tvUrl: "http://localhost:5180/streams/tv/{tmdb}/{season}/{episode}?title={title}&year={year}",
+    checkUrl: "",
+    apiKey: "",
+    noReferrer: true,
+    enabled: true,
+  },
+];
+
 function isHttpUrl(value) {
   try {
     const parsed = new URL(value);
@@ -76,15 +101,33 @@ export function sanitizeApiEntry(raw) {
 
 function readCustomApis() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(CUSTOM_APIS_KEY));
-    if (!Array.isArray(parsed)) return [];
+    const raw = localStorage.getItem(CUSTOM_APIS_KEY);
+    if (raw === null) {
+      return DEFAULT_CUSTOM_APIS.map(sanitizeApiEntry).filter(Boolean);
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return DEFAULT_CUSTOM_APIS.map(sanitizeApiEntry).filter(Boolean);
+    }
     return parsed.map(sanitizeApiEntry).filter(Boolean);
   } catch {
-    return [];
+    return DEFAULT_CUSTOM_APIS.map(sanitizeApiEntry).filter(Boolean);
   }
 }
 
 let customApis = readCustomApis();
+
+export function restoreDefaultCustomApis() {
+  const existingIds = new Set(customApis.map((a) => a.id));
+  const missing = DEFAULT_CUSTOM_APIS
+    .filter((entry) => !existingIds.has(entry.id))
+    .map(sanitizeApiEntry)
+    .filter(Boolean);
+  if (missing.length) {
+    saveCustomApis([...customApis, ...missing]);
+  }
+  return { addedCount: missing.length };
+}
 
 export function saveCustomApis(list) {
   customApis = list.map(sanitizeApiEntry).filter(Boolean);
