@@ -1,17 +1,30 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { canListen, findSync, listen } from "../lib/autoSync";
 import { applySync, decodeSubtitle, loadSync, NO_SYNC, parseSubtitle, RATES, saveSync, syncFrom, toVtt } from "../lib/subtitles";
 
+// Başka adresteki videonun sesi yalnızca sunucu CORS izni veriyorsa okunabilir. Video önce bu izinle
+// açılır; kaynak reddederse deny() çağrılır ve izinsiz, yani otomatik eşitleme olmadan yeniden açılır.
+export function useReadableAudio(src) {
+  const [denied, setDenied] = useState(null);
+  return [canListen() && denied !== src, () => setDenied(src)];
+}
+
 // id: eşitlemenin hatırlandığı ad. Metin ya doğrudan (text) verilir ya da url'den indirilir.
-export function useSubtitles({ id, url, text }) {
+// audio: sesi okunabilen videonun adresi; verilirse altyazı film oynarken sese göre eşitlenir.
+export function useSubtitles({ id, url, text, video, audio }) {
   const [cues, setCues] = useState(null);
   const [error, setError] = useState(null);
   const [sync, setSyncState] = useState(NO_SYNC);
   const [track, setTrack] = useState(null);
+  const [auto, setAuto] = useState(null); // null, "listening", "failed" ya da bulunan kayma (sn)
+  const heard = useRef({ audio: null, samples: {} }); // altyazı değişince dinlenen ses yeniden kullanılır
 
   useEffect(() => {
     setCues(null);
     setError(null);
-    setSyncState(id ? loadSync(id) : NO_SYNC);
+    const saved = id ? loadSync(id) : NO_SYNC;
+    setSyncState(saved);
+    setAuto(saved === NO_SYNC ? "listening" : null); // daha önce eşitlenmişse dokunulmaz
     if (!id) return;
     const controller = new AbortController();
     const load = text != null ? Promise.resolve(text) : fetch(url, { signal: controller.signal }).then(async (r) => {
@@ -34,11 +47,31 @@ export function useSubtitles({ id, url, text }) {
     return () => URL.revokeObjectURL(blob);
   }, [cues, sync]);
 
+  const listening = Boolean(cues && audio && auto === "listening");
+  useEffect(() => {
+    if (!listening) return;
+    if (heard.current.audio !== audio) heard.current = { audio, samples: {} };
+    const { samples } = heard.current;
+    const stopListening = listen(video.current, samples);
+    const stopSearch = findSync(cues, samples, sync.rate, (found) => {
+      if (!found) return setAuto("failed");
+      const next = { ...sync, offset: found.offset };
+      // Yarım saniyenin altındaki fark ölçüm payı içindedir.
+      if (Math.abs(found.offset - sync.offset) < 0.5) return setAuto(0);
+      setAuto(found.offset);
+      setSyncState(next);
+      saveSync(id, next);
+    });
+    return () => { stopSearch(); stopListening(); };
+  }, [listening, cues, audio, video, id, sync]);
+
+  // Elle yapılan ayar otomatik eşitlemeyi durdurur.
   const setSync = (next) => {
+    setAuto(null);
     setSyncState(next);
     saveSync(id, next);
   };
-  return { id, cues, error, sync, setSync, track };
+  return { id, cues, error, sync, setSync, track, audio, auto, restartAuto: () => setAuto("listening") };
 }
 
 // <video> içine konur.
@@ -49,8 +82,15 @@ export const SubtitleTrack = ({ subtitles }) => subtitles.track && (
 const signed = (n) => `${n > 0 ? "+" : ""}${n.toLocaleString("tr", { maximumFractionDigits: 1 })}`;
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
+function autoText(auto) {
+  if (auto === "listening") return "Altyazı sese göre denetleniyor. Film oynarken birkaç dakika sürer.";
+  if (auto === "failed") return "Altyazı sesle eşleştirilemedi. Aşağıdan elle eşitleyebilirsin.";
+  if (auto === 0) return "Altyazı sesle uyumlu.";
+  return `Altyazı sese göre ${Math.abs(auto).toLocaleString("tr")} sn ${auto > 0 ? "geciktirildi" : "öne alındı"}.`;
+}
+
 export function SubtitleSync({ subtitles, video }) {
-  const { id, cues, sync, setSync } = subtitles;
+  const { id, cues, sync, setSync, audio, auto, restartAuto } = subtitles;
   const [now, setNow] = useState(null); // cümle seçimi açıldığında filmin süresi
   const [chosen, setChosen] = useState("");
   const [points, setPoints] = useState([]);
@@ -86,6 +126,8 @@ export function SubtitleSync({ subtitles, video }) {
   const known = RATES.findIndex(([r]) => Math.abs(r - sync.rate) < 0.00005);
 
   return (
+    <>
+    {audio && auto !== null && <p className="muted" role="status">{autoText(auto)}</p>}
     <details className="settings subsync">
       <summary>Altyazıyı eşitle{(sync.offset !== 0 || sync.rate !== 1) && ` (${signed(sync.offset)} sn)`}</summary>
       <div className="row-actions">
@@ -117,9 +159,12 @@ export function SubtitleSync({ subtitles, video }) {
             {RATES.map(([, label], i) => <option key={label} value={i}>{label}</option>)}
           </select>
         </label>
+        {audio && auto !== "listening" && <button type="button" className="btn btn-sm" onClick={() => { setMessage(null); restartAuto(); }}>Sese göre eşitle</button>}
         <button type="button" className="btn btn-sm" onClick={reset}>Sıfırla</button>
       </div>
+      {!audio && <p className="muted">Bu kaynak sesin okunmasına izin vermediği için altyazı kendiliğinden eşitlenemiyor.</p>}
       {message && <p className="muted" role="status">{message}</p>}
     </details>
+    </>
   );
 }

@@ -4,7 +4,7 @@ import { progressOf, useProgress } from "../lib/progress";
 import { useAsync } from "../lib/useAsync";
 import { decodeSubtitle } from "../lib/subtitles";
 import EmbedPlayer from "./EmbedPlayer";
-import { SubtitleSync, SubtitleTrack, useSubtitles } from "./Subtitles";
+import { SubtitleSync, SubtitleTrack, useReadableAudio, useSubtitles } from "./Subtitles";
 import {
   addCustomApi,
   API_MODES,
@@ -425,7 +425,11 @@ function StreamVideo({ src, title, media, autoPlay, remoteSubtitles = [] }) {
   const [selectedSub, setSelectedSub] = useState("");
   const [localSub, setLocalSub] = useState(null);
   const video = useRef(null);
-  const subtitles = useSubtitles(localSub ? { id: `${localSub.label}:${localSub.text.length}`, text: localSub.text } : { id: selectedSub, url: selectedSub });
+  const [readable, deny] = useReadableAudio(src);
+  const subtitles = useSubtitles({
+    ...(localSub ? { id: `${localSub.label}:${localSub.text.length}`, text: localSub.text } : { id: selectedSub, url: selectedSub }),
+    video, audio: readable ? src : null,
+  });
   const [problem, setProblem] = useState(null);
 
   useEffect(() => {
@@ -450,9 +454,9 @@ function StreamVideo({ src, title, media, autoPlay, remoteSubtitles = [] }) {
 
   return (
     <div className="player">
-      <video ref={video} key={src} src={src} controls playsInline preload="metadata" aria-label={title} {...progress}
+      <video ref={video} key={`${src} ${readable}`} crossOrigin={readable ? "anonymous" : undefined} src={src} controls playsInline preload="metadata" aria-label={title} {...progress}
         onLoadedMetadata={(e) => { restore(e.currentTarget); if (autoPlay) e.currentTarget.play().catch(() => {}); }}
-        onError={() => setProblem("Bu video oynatılamadı. Kaynağı veya bağlantıyı kontrol et.")}>
+        onError={() => readable ? deny() : setProblem("Bu video oynatılamadı. Kaynağı veya bağlantıyı kontrol et.")}>
         <SubtitleTrack subtitles={subtitles} />
       </video>
       {(problem || subtitles.error) && <p className="bad" role="alert">{problem || subtitles.error}</p>}
