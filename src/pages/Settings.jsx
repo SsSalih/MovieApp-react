@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import BookApis from "../components/BookApis";
 import { ApiSettings } from "../components/Watch";
 import { DEFAULT_MEDIA_API_BASE } from "../lib/watch";
 
@@ -366,11 +367,12 @@ export default function Settings() {
         <div>
           <h1>Ayarlar</h1>
           <p className="muted">
-            Eklediğin API kaynakları tüm film ve diziler için geçerlidir. Bir yapım sayfasına girdiğinde bu kaynaklar otomatik taranır ve içerik hangisinde varsa oynatıcıda getirilir.
+            Kitap ve film kaynaklarını buradan yönetirsin. Eklediğin film API&apos;leri tüm film ve diziler için geçerlidir. Bir yapım sayfasına girdiğinde bu kaynaklar otomatik taranır ve içerik hangisinde varsa oynatıcıda getirilir.
           </p>
         </div>
       </div>
       <div className="settings-stack">
+        <BookApis />
         <ApiSettings standalone />
         <MappingManager />
       </div>

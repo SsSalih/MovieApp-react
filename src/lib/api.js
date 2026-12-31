@@ -9,12 +9,12 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = "GET", body } = {}) {
+async function request(path, { method = "GET", body, signal } = {}) {
   const token = getToken();
-  let res;
   try {
-    res = await fetch(`/api${path}`, {
+    return await fetch(`/api${path}`, {
       method,
+      signal,
       headers: {
         ...(body && { "Content-Type": "application/json" }),
         ...(token && { Authorization: `Bearer ${token}` }),
@@ -24,11 +24,24 @@ export async function api(path, { method = "GET", body } = {}) {
   } catch {
     throw new ApiError("Sunucuya bağlanılamadı.", 0);
   }
+}
+
+function check(res, data) {
+  if (res.ok) return;
+  // Vite proxy'si, API kapalıyken gövdesiz 500 döner.
+  const message = data?.message || (data ? "İşlem yapılamadı." : "API çalışmıyor. MovieApp.API'yi başlatıp yeniden dene.");
+  throw new ApiError(message, res.status);
+}
+
+export async function api(path, options) {
+  const res = await request(path, options);
   const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    // Vite proxy'si, API kapalıyken gövdesiz 500 döner.
-    const message = data?.message || (data ? "İşlem yapılamadı." : "API çalışmıyor. MovieApp.API'yi başlatıp yeniden dene.");
-    throw new ApiError(message, res.status);
-  }
+  check(res, data);
   return data?.data ?? null;
+}
+
+export async function apiBytes(path, options) {
+  const res = await request(path, options);
+  if (!res.ok) check(res, await res.json().catch(() => null));
+  return new Uint8Array(await res.arrayBuffer());
 }

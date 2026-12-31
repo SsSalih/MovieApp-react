@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { BookCard } from "../components/Book";
+import { BookCard, ReadingRow } from "../components/Book";
 import { Empty } from "../components/Ui";
 import { useBooks } from "../context/BooksContext";
 
@@ -39,9 +39,11 @@ export default function Books() {
           <label className="select">Sırala
             <select value={sort} onChange={(e) => setSort(e.target.value)}>{Object.entries(SORTS).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select>
           </label>
+          <Link to="/books/free" className="btn"><i className="bi bi-book" aria-hidden="true" /> Ücretsiz oku</Link>
           <Link to="/books/add" className="btn btn-primary"><i className="bi bi-plus-lg" aria-hidden="true" /> Kitap ekle</Link>
         </div>
       </div>
+      <ReadingRow />
       <div className="tabs" role="group" aria-label="Raf">
         {Object.entries(TABS).map(([k, [label, test]]) => (
           <button key={k} aria-pressed={k === tab} onClick={() => setParams({ tab: k }, { replace: true })}>{label} <span>{books.filter(test).length}</span></button>

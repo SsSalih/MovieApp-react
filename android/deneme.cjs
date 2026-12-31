@@ -1,5 +1,5 @@
 'use strict';
-// Emülatörde: sunucu kapalı uyarısı, sitenin açılması, ilk APK'dan güncelleme, yeni APK'da bildirimden güncelleme.
+// Emülatörde: sunucu kapalı uyarısı, sitenin açılması, ilk APK'dan güncelleme, yeni APK'da bildirimden güncelleme, indirilen PDF'i açma.
 // Kullanım: node android/deneme.cjs ilk.apk yeni.apk sonraki.apk
 const { execFileSync, fork } = require('child_process');
 const fs = require('fs');
@@ -12,12 +12,18 @@ if (process.argv[2] === 'sunucu') { // ayrı işlemde çalışır, adb beklerken
     const url = path.posix.normalize(new URL(req.url, 'http://x').pathname);
     let file = path.join(url.startsWith('/app/') ? 'yayin' : 'dist', url);
     if (url.endsWith('.apk')) fs.appendFileSync('yayin/indirmeler.txt', (req.headers['user-agent'] || '-') + '\n');
+    const session = fs.existsSync('yayin/oturum'); // kitap denemesi giriş yapılmış bir hesapla açılır
+    if (session && url.startsWith('/api/')) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ data: url === '/api/account' ? { id: 1, name: 'Deneme', surname: 'Hesap', email: 'deneme@example.test' } : [] }));
+    }
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       if (/^\/(app|api)\//.test(url)) return res.writeHead(404).end();
       file = 'dist/index.html';
     }
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
-    res.end(fs.readFileSync(file));
+    const body = fs.readFileSync(file);
+    res.end(session && file.endsWith('index.html') ? `${body}`.replace('<head>', "<head><script>localStorage.setItem('token','x')</script>") : body);
   }).listen(4200, '0.0.0.0', () => process.send('hazır'));
   return;
 }
@@ -56,6 +62,17 @@ function find(pattern) {
 async function tap(what, pattern) {
   const at = await waitFor(what, 60, () => find(pattern));
   sh('input tap ' + at.join(' '));
+}
+
+// İki sayfalık en küçük PDF
+function samplePdf() {
+  const page = '<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>';
+  const objects = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>', page, page];
+  let text = '%PDF-1.4\n';
+  const at = objects.map((o, i) => { const start = text.length; text += `${i + 1} 0 obj${o}endobj\n`; return start; });
+  const xref = text.length;
+  text += `xref\n0 5\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}`;
+  return `${text}trailer<</Size 5/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`;
 }
 
 const publish = (code, apk) => {
@@ -156,6 +173,32 @@ async function main() {
   await sleep(3000);
   if (find(/Yeni sürüm hazır/)) throw new Error('güncelledikten sonra hâlâ soruyor');
   shot('8-sonra');
+
+  // İndirilen PDF, dosya seçme penceresinden okuyucuda açılır
+  fs.writeFileSync('yayin/oturum', '');
+  fs.writeFileSync('yayin/deneme-kitap.pdf', samplePdf());
+  adb('push', 'yayin/deneme-kitap.pdf', '/sdcard/Download/deneme-kitap.pdf');
+  sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/deneme-kitap.pdf');
+  sh('am force-stop ' + PKG);
+  open();
+  await tap('Kitaplar bölümü', /^Kitaplar$/);
+  await tap('Ücretsiz oku', /Ücretsiz oku/);
+  await tap('Dosya seç düğmesi', /Dosya seç/);
+  await tap('dosya seçme penceresinde PDF', /deneme-kitap\.pdf/);
+  await waitFor('seçilen PDF okuyucuda açıldı', 60, () => find(/^1 \/ 2/));
+  shot('9-secilen-pdf');
+
+  // Dosyalar uygulamasında PDF'e basınca Movie App ile açılır
+  sh('am force-stop ' + PKG);
+  sh('am start -a android.intent.action.VIEW_DOWNLOADS');
+  await tap('Dosyalar uygulamasında PDF', /deneme-kitap\.pdf/);
+  await waitFor('PDF Movie App ile açıldı', 60, () => {
+    if (find(/^1 \/ 2/)) return true;
+    const choice = find(/^(Movie App|Kitap okuyucuda aç|Just once|Yalnızca bir defa)$/i);
+    if (choice) sh('input tap ' + choice.join(' '));
+    return false;
+  });
+  shot('10-ile-ac');
   if (/FATAL EXCEPTION[\s\S]{0,300}com\.sssalih\.movieapp/.test(adb('logcat', '-d'))) throw new Error('uygulama çöktü');
   console.log('OK hepsi');
 }

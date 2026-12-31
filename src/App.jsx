@@ -16,6 +16,8 @@ import BooksLayout from "./context/BooksContext";
 import Books from "./pages/Books";
 import BookAdd from "./pages/BookAdd";
 import BookDetail from "./pages/BookDetail";
+import FreeBooks from "./pages/FreeBooks";
+import BookReader from "./pages/BookReader";
 
 const router = createBrowserRouter([
   {
@@ -45,6 +47,8 @@ const router = createBrowserRouter([
             children: [
               { index: true, element: <Books /> },
               { path: "add", element: <BookAdd /> },
+              { path: "free", element: <FreeBooks /> },
+              { path: "read/:source", element: <BookReader /> },
               { path: ":id", element: <BookDetail /> },
             ],
           },

@@ -3,18 +3,23 @@ package com.sssalih.movieapp;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -22,6 +27,10 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.util.Collections;
 
 /** Siteyi sunucudan açar; sunucuya ulaşılamazsa ne yapılacağını söyler. */
 public class MainActivity extends Activity {
@@ -34,6 +43,9 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private boolean failed;
     private String failedUrl;
+    private static final int REQ_FILE = 3;
+    private ValueCallback<Uri[]> fileCallback;
+    private volatile Uri sharedFile; // "Movie App ile aç" denen kitap; site /cihaz-dosyasi adresinden alır
 
     @Override
     @SuppressLint("SetJavaScriptEnabled")
@@ -53,11 +65,11 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true); // oturum burada tutulur
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
-        settings.setUserAgentString(settings.getUserAgentString() + " MovieApp/" + BuildConfig.VERSION_CODE); // site sürümü buradan bilir
+        settings.setUserAgentString(settings.getUserAgentString() + " MovieApp/" + BuildConfig.VERSION_CODE + " dosya"); // site sürümü ve dosya seçilebildiğini buradan bilir
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
 
-        if (state == null || web.restoreState(state) == null) web.loadUrl(BuildConfig.SERVER_URL);
+        if ((state == null || web.restoreState(state) == null) && !openBook(getIntent())) web.loadUrl(BuildConfig.SERVER_URL);
 
         UpdateCheck.schedule(this);
         if (state == null && !updateFromNotification(getIntent())) askNotifications();
@@ -66,7 +78,40 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        updateFromNotification(intent);
+        if (!openBook(intent)) updateFromNotification(intent);
+    }
+
+    /** Başka uygulamadan "Movie App ile aç" denen PDF ya da EPUB'ı okuyucuya verir. */
+    private boolean openBook(Intent intent) {
+        Uri file = intent.getData();
+        if (!Intent.ACTION_VIEW.equals(intent.getAction()) || file == null || !"content".equals(file.getScheme())
+                || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
+        sharedFile = file;
+        web.loadUrl(SERVER.buildUpon().path("/books/free").appendQueryParameter("dosya", String.valueOf(System.currentTimeMillis())).build().toString());
+        return true;
+    }
+
+    private WebResourceResponse sharedFileResponse() {
+        Uri file = sharedFile;
+        try {
+            if (file != null) {
+                InputStream in = getContentResolver().openInputStream(file);
+                if (in != null) return new WebResourceResponse("application/octet-stream", null, 200, "OK",
+                        Collections.singletonMap("X-File-Name", Uri.encode(fileName(file))), in);
+            }
+        } catch (Exception ignored) {
+            // dosya silinmiş ya da izin bitmiş; site "alınamadı" der
+        }
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+    }
+
+    private String fileName(Uri file) {
+        try (Cursor row = getContentResolver().query(file, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (row != null && row.moveToFirst() && row.getString(0) != null) return row.getString(0);
+        } catch (RuntimeException ignored) {
+            // adı bilinmiyor
+        }
+        return "Kitap";
     }
 
     /** Güncelleme bildirimine basılınca doğrudan indirip kurar. */
@@ -133,7 +178,20 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == REQ_FILE && fileCallback != null) {
+            fileCallback.onReceiveValue(result == RESULT_OK ? pickedFiles(data) : null);
+            fileCallback = null;
+        }
         if (request == AppUpdate.REQ_ALLOWED && getPackageManager().canRequestPackageInstalls()) AppUpdate.start(this);
+    }
+
+    private static Uri[] pickedFiles(Intent data) {
+        if (data == null) return null;
+        ClipData many = data.getClipData();
+        if (many == null) return data.getData() == null ? null : new Uri[]{data.getData()};
+        Uri[] files = new Uri[many.getItemCount()];
+        for (int i = 0; i < files.length; i++) files[i] = many.getItemAt(i).getUri();
+        return files;
     }
 
     @Override
@@ -204,6 +262,13 @@ public class MainActivity extends Activity {
         }
 
         @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri url = request.getUrl();
+            boolean wanted = "/cihaz-dosyasi".equals(url.getPath()) && SERVER.getScheme().equals(url.getScheme()) && SERVER.getAuthority().equals(url.getAuthority());
+            return wanted ? sharedFileResponse() : null;
+        }
+
+        @Override
         public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
             failed = false;
         }
@@ -223,6 +288,25 @@ public class MainActivity extends Activity {
     }
 
     private class Chrome extends WebChromeClient {
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+            if (fileCallback != null) fileCallback.onReceiveValue(null);
+            fileCallback = callback;
+            Intent pick = new Intent(Intent.ACTION_GET_CONTENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*")
+                    // EPUB'ı bazı telefonlar türsüz dosya sayar
+                    .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/pdf", "application/epub+zip", "application/octet-stream"})
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            try {
+                startActivityForResult(pick, REQ_FILE);
+                return true;
+            } catch (ActivityNotFoundException e) {
+                fileCallback = null;
+                return false;
+            }
+        }
+
         @Override
         public void onShowCustomView(View view, CustomViewCallback callback) {
             if (fullscreen != null) {

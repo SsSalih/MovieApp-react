@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { BookForm, Cover, STATUSES } from "../components/Book";
 import { Empty, Segmented, StarRating } from "../components/Ui";
 import { today, useBooks } from "../context/BooksContext";
+import { readPath, useReadingList } from "../lib/reading";
 
 // Yazarken kendiliğinden kaydeder. Kaydedilemeyen yazı bu cihazda taslak olarak durur.
 function Thoughts({ book }) {
@@ -64,6 +65,7 @@ export default function BookDetail() {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const book = books.find((b) => b.id === Number(id));
+  const reading = useReadingList().find((e) => e.bookId === Number(id));
   const title = book?.title;
   useEffect(() => { if (title) document.title = `${title} | Movie App`; }, [title]);
 
@@ -84,6 +86,13 @@ export default function BookDetail() {
             {facts.length > 0 && <p className="facts muted">{facts.map((f) => <span key={f}>{f}</span>)}</p>}
           </div>
         )}
+        <div className="row-actions">
+          {reading ? (
+            <Link className="btn btn-primary" to={readPath(reading)}><i className="bi bi-book" aria-hidden="true" /> Okumaya devam et (%{reading.percent})</Link>
+          ) : (
+            <Link className="btn" to={`/books/free?query=${encodeURIComponent(book.title)}&book=${book.id}`}><i className="bi bi-book" aria-hidden="true" /> Ücretsiz metnini ara</Link>
+          )}
+        </div>
         <div className="panel book-panel">
           <Segmented label="Okuma durumu" value={book.status} options={STATUSES} onChange={(status) => update(book.id, { status })} />
           <div className="rate">

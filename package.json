@@ -13,6 +13,8 @@
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",
     "@fontsource-variable/figtree": "^6.0.0",
     "bootstrap-icons": "^1.11.3",
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "^4.10.38",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router": "^7.5.2"

@@ -5,6 +5,7 @@
     <string name="offline_text">Telefonda Tailscale\'in açık ve bağlı olduğunu kontrol et.</string>
     <string name="retry">Yeniden dene</string>
     <string name="open_tailscale">Tailscale\'i aç</string>
+    <string name="open_book">Kitap okuyucuda aç</string>
     <string name="update_allow">Movie App için bu izni aç, sonra geri dön</string>
     <string name="update_loading">Güncelleme indiriliyor</string>
     <string name="update_no_download">Güncelleme indirilemedi, bağlantını kontrol et</string>
