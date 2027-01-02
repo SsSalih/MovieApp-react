@@ -1,23 +1,34 @@
 import { useEffect, useRef, useState } from "react";
 import { useLibrary } from "../context/LibraryContext";
-import { homePage, loadCollection } from "../lib/collections";
+import { loadHome, loadSimilar } from "../lib/collections";
 import { useAsync } from "../lib/useAsync";
 import { Strip } from "./Media";
 
-function Row({ collection: c }) {
+// Kütüphanede hiç kaydı olmayan benzer yapımlar; az sonuç varsa satır çıkmaz.
+function Similar({ entry }) {
+  const { list } = useLibrary();
+  const { loading, data } = useAsync(async () => {
+    const items = await loadSimilar(entry);
+    const known = new Set(list.map((e) => `${e.mediaType}${e.externalApiId}`));
+    return items.filter((m) => !known.has(`${m.type}${m.id}`));
+  }, [entry.mediaType, entry.externalApiId]);
+  if (loading && !data) return <div className="row-wait" />;
+  return data?.length >= 4 ? <Strip title={`“${entry.title}” sevdiğin için`} items={data} dismissible /> : null;
+}
+
+function Row({ collection: c, shown }) {
   const { status, list } = useLibrary();
   // İzlenenler yüklenirken elenir; sonradan işaretlenen kart yerinden oynamaz.
   const { loading, data } = useAsync(async () => {
-    const { items } = await loadCollection(c, homePage(c));
     const seen = new Set(list.filter((e) => e.watched || e.dismissed).map((e) => `${e.mediaType}${e.externalApiId}`));
-    return items.filter((m) => !seen.has(`${m.type}${m.id}`));
+    return loadHome(c, shown, seen);
   }, [c.key, status]);
   if (loading && !data) return <div className="row-wait" />;
   return <Strip title={c.title} text={c.text} to={`/collections/${c.key}`} items={data} />;
 }
 
 // Satır, ekrana yaklaşınca yüklenir.
-export default function CollectionRow({ collection }) {
+function WhenNear({ children }) {
   const ref = useRef(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
@@ -29,5 +40,11 @@ export default function CollectionRow({ collection }) {
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, []);
-  return <div ref={ref}>{near ? <Row collection={collection} /> : <div className="row-wait" />}</div>;
+  return <div ref={ref}>{near ? children : <div className="row-wait" />}</div>;
+}
+
+export const SimilarRow = ({ entry }) => <WhenNear><Similar entry={entry} /></WhenNear>;
+
+export default function CollectionRow({ collection, shown }) {
+  return <WhenNear><Row collection={collection} shown={shown} /></WhenNear>;
 }

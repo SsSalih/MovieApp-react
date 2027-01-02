@@ -41,4 +41,10 @@ export function normalize(item, type) {
   };
 }
 
+// Adı Latin harfiyle yazılmayan (Japonca, Korece, Kiril vb.) yapımlar uygulamada listelenmez.
+export const isLatin = (title) => /\p{Script=Latin}|\d/u.test(title || "")
+  && !/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(title);
+
+export const toList = (results, type) => results.map((x) => normalize(x, type)).filter((m) => isLatin(m.title));
+
 export const getGenres = (type) => tmdb(`/genre/${type}/list`).then((d) => d.genres);

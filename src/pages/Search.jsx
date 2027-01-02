@@ -1,7 +1,7 @@
 import { useNavigate, useSearchParams } from "react-router";
 import { Grid } from "../components/Media";
 import { Empty, ErrorBox, Loading, Pager, Segmented } from "../components/Ui";
-import { normalize, tmdb } from "../lib/tmdb";
+import { tmdb, toList } from "../lib/tmdb";
 import { useAsync } from "../lib/useAsync";
 
 export default function Search({ type }) {
@@ -11,6 +11,7 @@ export default function Search({ type }) {
   const page = Number(params.get("page")) || 1;
   const { loading, data, error } = useAsync(
     () => (query ? tmdb(`/search/${type}`, { query, page }) : Promise.resolve({ results: [], total_pages: 1 })), [type, query, page]);
+  const items = data && toList(data.results, type);
   return (
     <div className="wrap page">
       <div className="page-head">
@@ -19,9 +20,12 @@ export default function Search({ type }) {
           onChange={(t) => navigate(`/${t === "tv" ? "tvseries" : "movies"}/search?query=${encodeURIComponent(query)}`)} />
       </div>
       {error && <ErrorBox message={error} />}
-      {loading ? <Loading /> : data && (data.results.length
-        ? <><Grid items={data.results.map((x) => normalize(x, type))} /><Pager page={page} total={data.total_pages} onChange={(p) => setParams({ query, page: p })} /></>
-        : <Empty title="Sonuç yok" text="Yazımı kontrol et ya da orijinal adıyla ara." />)}
+      {loading ? <Loading /> : items && (
+        <>
+          {items.length ? <Grid items={items} /> : <Empty title="Sonuç yok" text="Yazımı kontrol et ya da orijinal adıyla ara." />}
+          <Pager page={page} total={data.total_pages} onChange={(p) => setParams({ query, page: p })} />
+        </>
+      )}
     </div>
   );
 }

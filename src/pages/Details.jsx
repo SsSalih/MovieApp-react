@@ -4,7 +4,7 @@ import { ACTIONS, Strip, useMark } from "../components/Media";
 import { ErrorBox, Loading, StarRating } from "../components/Ui";
 import Watch from "../components/Watch";
 import { useLibrary } from "../context/LibraryContext";
-import { img, normalize, tmdb } from "../lib/tmdb";
+import { img, normalize, tmdb, toList } from "../lib/tmdb";
 import { useAsync } from "../lib/useAsync";
 
 function Note({ media, entry }) {
@@ -25,8 +25,13 @@ function Note({ media, entry }) {
   );
 }
 
+// Her yapım kendi sayfasıyla açılır; yoksa filmden diziye geçince eski filmin verisi dizi gibi çizilir ve sayfa çöker.
 export default function Details({ type }) {
   const { id } = useParams();
+  return <Title key={`${type}${id}`} type={type} id={id} />;
+}
+
+function Title({ type, id }) {
   const { user, entryOf } = useLibrary();
   const mark = useMark();
   const [showTrailer, setShowTrailer] = useState(false);
@@ -40,7 +45,6 @@ export default function Details({ type }) {
     return { d, trailer: (videos.find((v) => v.type === "Trailer") || videos[0])?.key };
   }, [type, id]);
 
-  useEffect(() => setShowTrailer(false), [type, id]);
   useEffect(() => { if (data) document.title = `${data.d.title || data.d.name} | Movie App`; }, [data]);
 
   if (error) return <div className="wrap page"><ErrorBox message={error} /></div>;
@@ -105,7 +109,7 @@ export default function Details({ type }) {
           </div>
         </section>
       )}
-      <Strip title="Bunu sevenler için" items={d.recommendations.results.map((x) => normalize(x, type))} />
+      <Strip title="Bunu sevenler için" items={toList(d.recommendations.results, type)} />
     </>
   );
 }

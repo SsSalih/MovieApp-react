@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { Grid } from "../components/Media";
 import { Empty, ErrorBox, Loading, Segmented } from "../components/Ui";
-import { img, normalize, tmdb } from "../lib/tmdb";
+import { img, isLatin, normalize, tmdb } from "../lib/tmdb";
 import { useAsync } from "../lib/useAsync";
 
 const TALK_NEWS = [10767, 10763];
@@ -12,6 +12,8 @@ const SORTS = {
   new: ["En yeni", (a, b) => (b.year || 0) - (a.year || 0) || b.votes - a.votes],
   old: ["En eski", (a, b) => (a.year || 9999) - (b.year || 9999) || b.votes - a.votes],
 };
+
+const listed = (c) => isLatin(c.title || c.name);
 
 const JOBS = { Director: "Yönetmen", Creator: "Yaratıcı", "Series Director": "Yönetmen", "Co-Director": "Yardımcı yönetmen" };
 
@@ -63,8 +65,8 @@ export default function Person() {
 
   const type = ["movie", "tv"].includes(params.get("type")) ? params.get("type") : "all";
   const sort = Object.hasOwn(SORTS, params.get("sort") || "") ? params.get("sort") : "popular";
-  const acted = toRoles(p.combined_credits.cast);
-  const made = toMade(p.combined_credits.crew);
+  const acted = toRoles(p.combined_credits.cast.filter(listed));
+  const made = toMade(p.combined_credits.crew.filter(listed));
   // Adresteki bölüm boşsa kişinin asıl işi gösterilir.
   const usual = made.length && (p.known_for_department !== "Acting" || !acted.length) ? "made" : "acted";
   const asked = params.get("role");

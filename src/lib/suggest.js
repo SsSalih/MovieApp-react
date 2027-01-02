@@ -1,4 +1,4 @@
-import { tmdb } from "./tmdb";
+import { isLatin, tmdb } from "./tmdb";
 
 /* Arama önerileri. TMDB kısa sözcükleri tam kelime sayar ("for" yazınca Forrest Gump gelmez);
    bu yüzden en bilinen yapımlar cihazda tutulur ve baş harflerine göre burada aranır. */
@@ -58,6 +58,7 @@ function closeness(text, q) {
 function rank(items, q, limit) {
   const best = new Map();
   for (const m of items) {
+    if (!isLatin(m.title)) continue;
     const match = Math.max(closeness(m.title, q), closeness(m.original, q));
     if (match) best.set(`${m.type}${m.id}`, { ...m, score: match + Math.log10(m.votes + 1) });
   }

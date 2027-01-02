@@ -293,7 +293,7 @@ textarea, .auth input, .settings input { width: 100%; padding: 10px 12px; border
 .rd-bar button, .rd-foot button { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 10px; background: none; font-size: 1.25rem; }
 .rd-bar button:hover, .rd-foot button:hover:not(:disabled), .rd-bar button[aria-expanded=true] { background: var(--tint); }
 .rd-foot { justify-content: space-between; color: var(--soft); font-size: .88rem; font-variant-numeric: tabular-nums; }
-.rd-stage { min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.rd-stage { isolation: isolate; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .rd-paper { position: relative; min-height: 0; overflow: hidden; background: var(--page); }
 .rd-ribbon { position: absolute; z-index: 1; top: -3px; right: 14px; font-size: 1.5rem; line-height: 1; color: var(--coral); pointer-events: none; }
 .rd-view { min-height: 0; height: 100%; }

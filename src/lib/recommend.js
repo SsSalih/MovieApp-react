@@ -12,6 +12,8 @@
  *    aynı seriden en fazla iki film girer.
  */
 
+import { isLatin } from "./tmdb";
+
 // Dizi türleri film türlerine çevrilir; dizilerdeki zevkin filmlere de yansır.
 const TV_TO_MOVIE_GENRES = { 10759: [28, 12], 10765: [878, 14], 10768: [10752] };
 export const commonGenres = (ids) => [
@@ -128,7 +130,7 @@ export async function recommend({
   const pool = new Map();
   const add = (items, seed) => {
     for (const c of items || []) {
-      if (!c.poster || known.has(key(type, c.id)) || !matchesGenres(c.genreIds, genres, mode)) continue;
+      if (!c.poster || !isLatin(c.title) || known.has(key(type, c.id)) || !matchesGenres(c.genreIds, genres, mode)) continue;
       const found = pool.get(c.id) || { ...c, seeds: [] };
       if (seed && !found.seeds.includes(seed)) found.seeds.push(seed);
       pool.set(c.id, found);

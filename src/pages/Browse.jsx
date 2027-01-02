@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router";
 import { Grid } from "../components/Media";
 import { Empty, ErrorBox, GenreChips, Loading, Pager } from "../components/Ui";
-import { normalize, tmdb } from "../lib/tmdb";
+import { tmdb, toList } from "../lib/tmdb";
 import { useAsync } from "../lib/useAsync";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -28,6 +28,8 @@ export default function Browse({ type }) {
     [type, page, sort, genres.join()]
   );
 
+  const items = data && toList(data.results, type);
+
   return (
     <div className="wrap page">
       <div className="page-head">
@@ -42,7 +44,7 @@ export default function Browse({ type }) {
       {error && <ErrorBox message={error} />}
       {loading && !data ? <Loading /> : data && (
         <div className={loading ? "stale" : ""}>
-          {data.results.length ? <Grid items={data.results.map((x) => normalize(x, type))} />
+          {items.length ? <Grid items={items} />
             : <Empty title="Sonuç yok" text="Seçtiğin süzgeçlere uyan yapım bulunamadı. Birini kaldırmayı dene." />}
           <Pager page={page} total={data.total_pages} onChange={(p) => set({ page: p })} />
         </div>
